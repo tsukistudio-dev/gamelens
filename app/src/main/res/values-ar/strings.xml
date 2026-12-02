@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">GameLens</string>
+    <string name="tagline">مترجم الشاشة الفوري</string>
+    <string name="source_lang">من</string>
+    <string name="target_lang">إلى</string>
+    <string name="auto_detect">اكتشاف تلقائي</string>
+    <string name="download_models">تنزيل نماذج اللغات</string>
+    <string name="start">ابدأ الترجمة</string>
+    <string name="stop">إيقاف وإزالة الفقاعة</string>
+    <string name="selftest">اختبار ذاتي (التعرف على النص + الترجمة)</string>
+    <string name="status_idle">متوقف. التقاط الشاشة مغلق.</string>
+    <string name="status_running">التقاط الشاشة يعمل. استخدم الفقاعة العائمة أو أوقفه من هنا.</string>
+    <string name="need_overlay">اسمح بـ "العرض فوق التطبيقات الأخرى" لـ GameLens ثم اضغط ابدأ مرة أخرى.</string>
+    <string name="capture_denied">تم رفض إذن التقاط الشاشة. لا يتم التقاط أي شيء.</string>
+    <string name="models_downloading">جارٍ تنزيل النماذج (يحتاج إنترنت مرة واحدة)...</string>
+    <string name="models_ready">النماذج جاهزة. الترجمة تعمل بدون إنترنت الآن.</string>
+    <string name="models_failed">فشل تنزيل النماذج. تحقق من الاتصال وأعد المحاولة.</string>
+    <string name="notif_title">GameLens: التقاط الشاشة يعمل</string>
+    <string name="notif_text">اضغط على الفقاعة لترجمة ما على الشاشة.</string>
+    <string name="notif_stop">إيقاف</string>
+    <string name="notif_channel">حالة التقاط الشاشة</string>
+    <string name="no_text">لم يتم العثور على نص على الشاشة.</string>
+    <string name="translating">جارٍ الترجمة...</string>
+    <string name="capture_failed">تعذر التقاط الشاشة (قد يكون التطبيق محميًا).</string>
+    <string name="session_ended">انتهت جلسة الالتقاط. ابدأ من جديد للمتابعة.</string>
+    <string name="privacy_note">تتم معالجة الشاشة على جهازك ولا يتم حفظها أو رفعها.</string>
+</resources>

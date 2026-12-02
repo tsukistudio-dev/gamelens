@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">GameLens</string>
+    <string name="tagline">Real-time screen translator</string>
+    <string name="source_lang">From</string>
+    <string name="target_lang">To</string>
+    <string name="auto_detect">Auto-detect</string>
+    <string name="download_models">Download language models</string>
+    <string name="start">Start translation</string>
+    <string name="stop">Stop and remove bubble</string>
+    <string name="selftest">Run self-test (OCR + translation)</string>
+    <string name="status_idle">Idle. Capture is OFF.</string>
+    <string name="status_running">Capture is ON. Use the floating bubble, or stop here.</string>
+    <string name="need_overlay">Allow "Display over other apps" for GameLens, then press Start again.</string>
+    <string name="capture_denied">Screen capture permission was denied. Nothing is captured.</string>
+    <string name="models_downloading">Downloading models (needs internet once)...</string>
+    <string name="models_ready">Models ready. Translation works offline now.</string>
+    <string name="models_failed">Model download failed. Check the connection and retry.</string>
+    <string name="notif_title">GameLens: screen capture is active</string>
+    <string name="notif_text">Tap the bubble to translate what is on screen.</string>
+    <string name="notif_stop">Stop</string>
+    <string name="notif_channel">Screen capture status</string>
+    <string name="no_text">No text found on screen.</string>
+    <string name="translating">Translating...</string>
+    <string name="capture_failed">Could not capture the screen (the app may be protected).</string>
+    <string name="session_ended">Capture session ended. Start again to continue.</string>
+    <string name="privacy_note">Screens are processed on your device and never saved or uploaded.</string>
+</resources>

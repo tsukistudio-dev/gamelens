@@ -1,0 +1,10 @@
+package com.tsukistudio.gamelens
+import android.content.Context
+
+class Prefs(ctx: Context) {
+    private val sp = ctx.getSharedPreferences("gamelens", Context.MODE_PRIVATE)
+    var source: String get() = sp.getString("src", "auto")!!; set(v) = sp.edit().putString("src", v).apply()
+    var target: String get() = sp.getString("tgt", "ar")!!; set(v) = sp.edit().putString("tgt", v).apply()
+    var bubbleX: Int get() = sp.getInt("bx", 0); set(v) = sp.edit().putInt("bx", v).apply()
+    var bubbleY: Int get() = sp.getInt("by", 300); set(v) = sp.edit().putInt("by", v).apply()
+}
