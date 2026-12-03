@@ -39,7 +39,7 @@ adb shell am broadcast -n $PKG/.TestHooksReceiver; sleep 4; shot 07-just-after-t
 sleep 30; shot 08-after-wait
 # Phase C: fast-changing scene (dialogue cycles every 2 s). Measures auto-mode latency, duplicates and CPU, records a demo clip.
 adb shell am start -n $PKG/.TestScreenActivity --ez anim true; sleep 2
-PHASE_START=$(date -u +%H:%M:%S)
+PHASE_START=$(adb shell date +%H:%M:%S | tr -d '\r')
 adb shell screenrecord --time-limit 30 /sdcard/gl-auto.mp4 &
 REC=$!
 for i in 1 2 3; do sleep 18; adb shell top -b -n 1 2>/dev/null | grep -i gamelens >> "$OUT/cpu.txt"; done

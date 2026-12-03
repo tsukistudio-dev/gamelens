@@ -33,7 +33,7 @@ object License {
                 requestMethod = "POST"; doOutput = true; connectTimeout = 15000; readTimeout = 15000
                 setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
             }
-            val body = "product_id=${BuildConfig.GUMROAD_PRODUCT_ID}&license_key=" +
+            val body = "product_id=" + java.net.URLEncoder.encode(BuildConfig.GUMROAD_PRODUCT_ID, "UTF-8") + "&license_key=" +
                 java.net.URLEncoder.encode(k, "UTF-8")
             conn.outputStream.use { it.write(body.toByteArray()) }
             val resp = conn.inputStream.bufferedReader().readText()

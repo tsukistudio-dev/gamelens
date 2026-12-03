@@ -49,14 +49,27 @@ class MultiScriptOcr : OcrEngine {
         "ar", "hi" -> null            // no OCR for these scripts yet
         else -> listOf(latin)
     }
+    private fun cjkCount(r: List<TextBlockInfo>) = r.sumOf { b -> b.text.count { it.code in 0x3040..0x30FF || it.code in 0x4E00..0x9FFF || it.code in 0xAC00..0xD7AF } }
+    private fun scriptOf(e: OcrEngine) = (e as MlKitScriptOcr).script
     suspend fun recognize(bmp: Bitmap, lang: String): List<TextBlockInfo>? {
         val engines = forLang(lang) ?: return null
-        var best: List<TextBlockInfo> = emptyList(); var bestScore = -1
+        // Auto: try the script that won last time first; accept it when it clearly read real text (saves 3 of 4 OCR passes).
+        if (lang == "auto" && lastScript.isNotEmpty()) {
+            val first = engines.firstOrNull { scriptOf(it) == lastScript }
+            if (first != null) {
+                val r = first.recognize(bmp)
+                val ok = if (lastScript == "latin") r.sumOf { it.text.length } >= 12 && cjkCount(r) == 0 else cjkCount(r) >= 6
+                if (ok) return r
+            }
+        }
+        var best: List<TextBlockInfo> = emptyList(); var bestScore = -1; var bestScript = lastScript
         for (e in engines) {
             val r = e.recognize(bmp)
-            val score = r.sumOf { it.text.length }
-            if (score > bestScore + 5) { best = r; bestScore = score; lastScript = (e as MlKitScriptOcr).script }
+            // CJK text read as Latin is garbage; weigh real CJK characters heavily so ja/zh/ko beats a noisy Latin read.
+            val score = r.sumOf { it.text.length } + cjkCount(r) * 3
+            if (score > bestScore + 5) { best = r; bestScore = score; bestScript = scriptOf(e) }
         }
+        lastScript = bestScript
         return best
     }
     override suspend fun recognize(bmp: Bitmap) = recognize(bmp, "auto") ?: emptyList()
