@@ -3,8 +3,7 @@
 set -u
 PKG=com.tsukistudio.gamelens; OUT=${OUT:-/tmp/e2e}; mkdir -p "$OUT"
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-find_dismiss_anr() { local xy; xy=$(find_tap "^Wait$") && adb shell input tap $xy; }
-tap() { dismiss_anr; # find_tap <regex on text|desc|resource-id>
+find_tap() { # find_tap <regex on text|desc|resource-id>
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
   python3 - "$1" "$OUT/ui.xml" <<'PY'
 import re,sys,xml.etree.ElementTree as ET
@@ -18,6 +17,7 @@ for n in root.iter('node'):
 sys.exit(1)
 PY
 }
+dismiss_anr() { local xy; xy=$(find_tap "^Wait$") && adb shell input tap $xy; return 0; }
 tap() { local xy; for i in 1 2 3 4 5 6 7 8; do dismiss_anr; xy=$(find_tap "$1") && { adb shell input tap $xy; echo "tapped $1 at $xy"; return 0; }; sleep 2; done; echo "NOT FOUND: $1"; return 1; }
 
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
