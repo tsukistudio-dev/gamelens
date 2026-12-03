@@ -14,7 +14,8 @@ android {
         targetSdk = 35
         versionCode = 3
         versionName = "0.1.2"
-        ndk { abiFilters += listOf("arm64-v8a") }
+        ndk { abiFilters += (project.findProperty("abis") as String? ?: "arm64-v8a").split(",") }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         if (signProps.isNotEmpty()) create("gl") {
@@ -50,4 +51,7 @@ dependencies {
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.mlkit:language-id:17.0.6")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 }

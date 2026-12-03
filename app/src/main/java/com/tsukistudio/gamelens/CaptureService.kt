@@ -15,6 +15,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
+import android.util.Log
 import android.widget.Toast
 import kotlinx.coroutines.*
 
@@ -144,11 +145,13 @@ class CaptureService : Service() {
             val t0 = SystemClock.elapsedRealtime()
             delay(80)
             val bmp = withContext(Dispatchers.Default) { cap.grab(after = t0) }
+            Log.i("GL", "grab: ${bmp?.width}x${bmp?.height} in ${SystemClock.elapsedRealtime() - t0} ms")
             bubble?.visibility = View.VISIBLE; ov.visibility = View.VISIBLE
             if (bmp == null) { toast(R.string.capture_failed); return }
-            if (isBlank(bmp)) { bmp.recycle(); toast(R.string.capture_blank); return }
+            if (isBlank(bmp).also { Log.i("GL", "blank=$it") }) { bmp.recycle(); toast(R.string.capture_blank); return }
             val blocks = withContext(Dispatchers.Default) { ocr.recognize(bmp, prefs.source) }
             bmp.recycle()
+            Log.i("GL", "ocr: source=${prefs.source} script=${ocr.lastScript} blocks=${blocks?.size}")
             if (blocks == null) { toast(R.string.ocr_unsupported); return }
             if (blocks.isEmpty()) { toast(R.string.no_text); return }
             toast(R.string.translating)
@@ -159,18 +162,23 @@ class CaptureService : Service() {
                 src = det ?: when (ocr.lastScript) { "ja", "zh", "ko" -> ocr.lastScript; else -> "en" }
                 if (ocr.lastScript in listOf("ja", "zh", "ko") && src !in listOf("ja", "zh", "ko")) src = ocr.lastScript
             }
+            Log.i("GL", "src=$src tgt=$tgt")
             if (Languages.translatable.none { it.first == src }) {
                 Toast.makeText(this, getString(R.string.lang_unsupported, src), Toast.LENGTH_LONG).show(); return
             }
             Toast.makeText(this, "${blocks.size} · ${Languages.name(src)} → ${Languages.name(tgt)}", Toast.LENGTH_SHORT).show()
             if (src == tgt) { Toast.makeText(this, "Source = target (${Languages.name(src)})", Toast.LENGTH_SHORT).show(); return }
+            Log.i("GL", "ensureModels start")
             tr.ensureModels(src, tgt)
+            Log.i("GL", "ensureModels done")
             val items = withContext(Dispatchers.Default) {
                 blocks.map { OverlayItem(it.box, tr.translate(src, tgt, it.text)) }
             }
+            Log.i("GL", "translated ${items.size}: " + items.joinToString(" | ") { it.text.take(40) })
             ov.setItems(items)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
+            Log.e("GL", "translate failed", e)
             Toast.makeText(this, getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)), Toast.LENGTH_LONG).show()
         } finally {
             bubble?.visibility = View.VISIBLE; overlay?.visibility = View.VISIBLE
