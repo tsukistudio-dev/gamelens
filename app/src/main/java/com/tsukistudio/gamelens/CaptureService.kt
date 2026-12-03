@@ -40,6 +40,8 @@ class CaptureService : Service() {
     private var autoJob: Job? = null
     private val transMutex = Mutex()
     @Volatile private var lastSig = ""
+    @Volatile private var autoWindowStart = 0L   // free tier: 10 min of Auto per window, tap resumes
+    @Volatile private var autoPausedNotified = false
     private val ocr = MultiScriptOcr()
     private val tr = Translator2()
 
@@ -62,6 +64,7 @@ class CaptureService : Service() {
         running = true
         instance = this
         Log.i("GL", "service started, capture active")
+        autoWindowStart = SystemClock.elapsedRealtime()
         startAutoLoop()
         return START_NOT_STICKY
     }
@@ -133,6 +136,7 @@ class CaptureService : Service() {
         val ov = overlay ?: return
         if (ov.hasItems && !prefs.autoMode) { job?.cancel(); ov.clear(); lastSig = ""; return }   // manual mode: tap again = dismiss
         if (ov.hasItems) { ov.clear(); lastSig = "" }                                            // auto mode: tap = refresh now
+        autoWindowStart = SystemClock.elapsedRealtime(); autoPausedNotified = false              // tap also resumes a paused free window
         job?.cancel()
         job = scope.launch { translateNow(quiet = false) }
     }
@@ -148,6 +152,14 @@ class CaptureService : Service() {
                 delay(1500)
                 if (!prefs.autoMode) { prev = null; continue }
                 val cap = capturer ?: continue
+                if (!License.isPro(prefs) && SystemClock.elapsedRealtime() - autoWindowStart > 10 * 60_000L) {
+                    if (!autoPausedNotified) {
+                        autoPausedNotified = true
+                        Log.i("GL", "auto: free 10-minute limit reached, paused")
+                        overlay?.setStatus(getString(R.string.auto_paused_free))
+                    }
+                    continue
+                }
                 try {
                     val t0 = SystemClock.elapsedRealtime()
                     val bmp = withContext(Dispatchers.Default) { cap.grab(after = t0) } ?: continue

@@ -29,5 +29,16 @@
     <string name="lang_unsupported">Detected language "%1$s" is not supported for translation.</string>
     <string name="error_generic">Error: %1$s</string>
     <string name="auto_mode">Auto-translate when the screen changes</string>
+    <string name="pro_title">GameLens Pro</string>
+    <string name="pro_free">Free: Auto mode pauses after 10 minutes per session (tap the bubble to resume). Manual translate is always free.</string>
+    <string name="pro_active">Pro active - unlimited Auto mode. Thank you!</string>
+    <string name="license_key">License key</string>
+    <string name="activate">Activate</string>
+    <string name="license_ok">Activated! Pro is unlocked.</string>
+    <string name="license_invalid">That key did not work. Check it and try again.</string>
+    <string name="license_network">No connection - could not verify. Try again online.</string>
+    <string name="license_noproduct">License activation is not available in this build yet.</string>
+    <string name="support_kofi">Support Tsuki Studio on Ko-fi</string>
+    <string name="auto_paused_free">Auto paused (free limit: 10 min). Tap the bubble to resume.</string>
     <string name="models_first_time">Downloading language models (first time only, can take a minute)...</string>
 </resources>

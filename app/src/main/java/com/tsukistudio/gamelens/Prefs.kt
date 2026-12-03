@@ -7,5 +7,7 @@ class Prefs(ctx: Context) {
     var target: String get() = sp.getString("tgt", "ar")!!; set(v) = sp.edit().putString("tgt", v).apply()
     var bubbleX: Int get() = sp.getInt("bx", 0); set(v) = sp.edit().putInt("bx", v).apply()
     var bubbleY: Int get() = sp.getInt("by", 300); set(v) = sp.edit().putInt("by", v).apply()
+    var proKey: String get() = sp.getString("prokey", "")!!; set(v) = sp.edit().putString("prokey", v).apply()
+    var proOkUntil: Long get() = sp.getLong("prook", 0L); set(v) = sp.edit().putLong("prook", v).apply()
     var autoMode: Boolean get() = sp.getBoolean("auto", true); set(v) = sp.edit().putBoolean("auto", v).apply()
 }
