@@ -39,7 +39,7 @@ adb shell am broadcast -n $PKG/.TestHooksReceiver; sleep 4; shot 07-just-after-t
 sleep 30; shot 08-after-wait
 # Phase C: fast-changing scene (dialogue cycles every 2 s). Measures auto-mode latency, duplicates and CPU, records a demo clip.
 adb shell am start -n $PKG/.TestScreenActivity --ez anim true; sleep 2
-PHASE_START=$(adb shell date +%H:%M:%S | tr -d '\r')
+adb logcat -c; PHASE_START=00:00:00
 adb shell screenrecord --time-limit 30 /sdcard/gl-auto.mp4 &
 REC=$!
 for i in 1 2 3; do sleep 18; adb shell top -b -n 1 2>/dev/null | grep -i gamelens >> "$OUT/cpu.txt"; done
@@ -53,7 +53,7 @@ def ts(s):
 start_s=ts(sys.argv[1]); lines=open(sys.argv[2]).read().splitlines()
 det=[];tr=[];unchanged=0
 for ln in lines:
-    m=re.match(r'(\d\d:\d\d:\d\d\.\d+).*GL\s+:\s+(.*)',ln)
+    m=re.search(r'(\d\d:\d\d:\d\d\.\d+).*GL\s+:\s+(.*)',ln)
     if not m: continue
     t=ts(m.group(1))
     if t<start_s: continue
