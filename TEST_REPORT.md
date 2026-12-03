@@ -11,3 +11,7 @@ Run 47014602532 (success): same e2e pass after overlay readability fix (opaque b
 Earlier learning: run 47008156668 showed capture service + bubble + virtual display work but the e2e could not find the bubble because uiautomator dump does not include overlay windows; fixed by a debug-only broadcast hook.
 PipelineTest 2/2 passed on emulator in all runs. Unit tests pass locally.
 NOT verified: Honor 200 Pro / MagicOS behavior (user install of 0.1.3 pending), real game footage, Arabic as OCR source (no ML Kit recognizer; Tesseract planned Phase 4), long sessions, battery.
+
+## 0.2.0 — Auto mode, GitHub Actions emulator (API 34)
+Run 47092322546 (success): with NO tap at all, auto mode noticed the synthetic Japanese dialog and translated it ("auto: translated 3" ja->ar); the main settings screen was auto-translated first (13 blocks en->ar). Dedup verified: "auto: text unchanged, skipping" fired when nothing changed. Manual broadcast refresh still works ("manual refresh produced"). Screenshot 06-auto.png shows the overlay up before any manual trigger.
+NOT verified: real game footage, MagicOS behavior, battery over long sessions, auto-mode behavior with fast-moving action scenes (diff threshold tuned on static dialogs).
