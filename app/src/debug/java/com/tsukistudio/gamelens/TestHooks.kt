@@ -13,6 +13,8 @@ import android.util.Log
  */
 class TestHooksReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.hasExtra("region")) { Prefs(context).regionStr = intent.getStringExtra("region") ?: ""; Log.i("GL", "test hook: region=" + Prefs(context).regionStr) }
+        if (intent.getBooleanExtra("setonly", false)) return
         val svc = CaptureService.instance
         Log.i("GL", "test hook: capture requested, service running=${svc != null}")
         svc?.testCapture()

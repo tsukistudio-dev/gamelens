@@ -75,9 +75,19 @@ if len(tr)<3: sys.exit(1)
 PY
 METRICS_OK=$?
 shot 09-anim
+# Phase D: region capture. Static dialog, region = top strip only; manual trigger must translate fewer blocks than the full screen.
+adb shell am start -n $PKG/.TestScreenActivity; sleep 3
+adb shell am broadcast -n $PKG/.TestHooksReceiver --es region "0,820,1080,990" --ez setonly true >/dev/null
+adb logcat -c; sleep 3
+adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 45; shot 10-region
+adb logcat -d -s GL:V > "$OUT/logcat-region.txt"
+adb shell am broadcast -n $PKG/.TestHooksReceiver --es region "" --ez setonly true >/dev/null
+REG_N=$(grep -o "translated [0-9]*" "$OUT/logcat-region.txt" | tail -1 | grep -o "[0-9]*$")
+echo "region translated blocks: ${REG_N:-none} (full screen = 3)"
 adb logcat -d -s GL:V GL-TEST:V AndroidRuntime:E > "$OUT/logcat-gl.txt"
 adb logcat -d > "$OUT/logcat-full.txt"
 echo "---- GL log ----"; cat "$OUT/logcat-gl.txt"
 grep -q "auto: translated " "$OUT/logcat-gl.txt" && echo "E2E RESULT: auto translation produced" || { echo "E2E RESULT: NO auto translation"; exit 1; }
 grep -q "translated 3\|translated [0-9]" "$OUT/logcat-gl.txt" && echo "E2E RESULT: manual refresh produced" || echo "E2E RESULT: manual refresh not observed (non-fatal)"
+{ [ -n "${REG_N:-}" ] && [ "$REG_N" -ge 1 ] && [ "$REG_N" -lt 3 ] && echo "E2E RESULT: region capture OK" || echo "E2E RESULT: region capture NOT confirmed"; }
 [ "$METRICS_OK" = 0 ] && echo "E2E RESULT: anim auto-mode OK (>=3 translations)" || { echo "E2E RESULT: anim auto-mode FAILED"; exit 1; }

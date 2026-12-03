@@ -40,5 +40,8 @@
     <string name="license_noproduct">تفعيل الترخيص مش متاح في النسخة دي لسه.</string>
     <string name="support_kofi">ادعم تسوكي ستوديو على Ko-fi</string>
     <string name="auto_paused_free">التلقائي متوقف (حد المجاني: 10 دقائق). دوس على الفقاعة للاستئناف.</string>
+    <string name="region_hint">اسحب لاختيار المنطقة المراد ترجمتها (سحبة صغيرة = الشاشة كلها)</string>
+    <string name="region_set">الترجمة للمنطقة المحددة فقط. اضغط مطولاً على الفقاعة للتغيير.</string>
+    <string name="region_cleared">الترجمة للشاشة كلها.</string>
     <string name="models_first_time">جارٍ تنزيل نماذج اللغة (أول مرة فقط، قد يستغرق دقيقة)...</string>
 </resources>

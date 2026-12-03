@@ -40,5 +40,8 @@
     <string name="license_noproduct">License activation is not available in this build yet.</string>
     <string name="support_kofi">Support Tsuki Studio on Ko-fi</string>
     <string name="auto_paused_free">Auto paused (free limit: 10 min). Tap the bubble to resume.</string>
+    <string name="region_hint">Drag to choose the area to translate (tiny drag = whole screen)</string>
+    <string name="region_set">Translating only the selected area. Long-press the bubble to change.</string>
+    <string name="region_cleared">Translating the whole screen.</string>
     <string name="models_first_time">Downloading language models (first time only, can take a minute)...</string>
 </resources>
