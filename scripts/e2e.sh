@@ -37,8 +37,47 @@ grep -q "auto: translated" "$OUT/logcat-auto.txt" && echo "AUTO RESULT: translat
 # Manual fallback: overlay windows are invisible to `uiautomator dump`, so trigger the bubble-tap path via the debug test hook.
 adb shell am broadcast -n $PKG/.TestHooksReceiver; sleep 4; shot 07-just-after-tap
 sleep 30; shot 08-after-wait
+# Phase C: fast-changing scene (dialogue cycles every 2 s). Measures auto-mode latency, duplicates and CPU, records a demo clip.
+adb shell am start -n $PKG/.TestScreenActivity --ez anim true; sleep 2
+PHASE_START=$(date -u +%H:%M:%S)
+adb shell screenrecord --time-limit 30 /sdcard/gl-auto.mp4 &
+REC=$!
+for i in 1 2 3; do sleep 18; adb shell top -b -n 1 2>/dev/null | grep -i gamelens >> "$OUT/cpu.txt"; done
+wait $REC
+adb pull /sdcard/gl-auto.mp4 "$OUT/auto-demo.mp4" >/dev/null 2>&1
+adb logcat -d -s GL:V > "$OUT/logcat-anim.txt"
+python3 - "$PHASE_START" "$OUT/logcat-anim.txt" "$OUT/METRICS.txt" <<'PY'
+import re,sys
+def ts(s):
+    h,m,rest=s.split(':'); return int(h)*3600+int(m)*60+float(rest)
+start_s=ts(sys.argv[1]); lines=open(sys.argv[2]).read().splitlines()
+det=[];tr=[];unchanged=0
+for ln in lines:
+    m=re.match(r'(\d\d:\d\d:\d\d\.\d+).*GL\s+:\s+(.*)',ln)
+    if not m: continue
+    t=ts(m.group(1))
+    if t<start_s: continue
+    msg=m.group(2)
+    if msg.startswith('auto: change detected'): det.append(t)
+    elif msg.startswith('auto: translated'): tr.append((t,msg))
+    elif 'text unchanged' in msg: unchanged+=1
+lat=[]
+for t,_ in tr:
+    prev=[d for d in det if d<=t]
+    if prev: lat.append(t-prev[-1])
+sigs=[msg for _,msg in tr]; dups=len(sigs)-len(set(sigs))
+out=[f"anim-phase translations: {len(tr)}",f"text-unchanged skips: {unchanged}",f"duplicate sig translations: {dups}",
+     f"latencies (change-detected -> translated, s): {[round(x,1) for x in lat]}",
+     f"avg latency: {round(sum(lat)/len(lat),1) if lat else 'n/a'} s"]
+open(sys.argv[3],'w').write('\n'.join(out)+'\n')
+print('\n'.join(out))
+if len(tr)<3: sys.exit(1)
+PY
+METRICS_OK=$?
+shot 09-anim
 adb logcat -d -s GL:V GL-TEST:V AndroidRuntime:E > "$OUT/logcat-gl.txt"
 adb logcat -d > "$OUT/logcat-full.txt"
 echo "---- GL log ----"; cat "$OUT/logcat-gl.txt"
 grep -q "auto: translated " "$OUT/logcat-gl.txt" && echo "E2E RESULT: auto translation produced" || { echo "E2E RESULT: NO auto translation"; exit 1; }
 grep -q "translated 3\|translated [0-9]" "$OUT/logcat-gl.txt" && echo "E2E RESULT: manual refresh produced" || echo "E2E RESULT: manual refresh not observed (non-fatal)"
+[ "$METRICS_OK" = 0 ] && echo "E2E RESULT: anim auto-mode OK (>=3 translations)" || { echo "E2E RESULT: anim auto-mode FAILED"; exit 1; }
