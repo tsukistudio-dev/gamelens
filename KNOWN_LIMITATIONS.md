@@ -1,8 +1,8 @@
 # Known limitations (Phase 1)
-- Untested on any device.
+- Capture/OCR/translate/overlay verified on a GitHub Actions Android 14 emulator (see TEST_REPORT). Not yet verified on the user's Honor 200 Pro (MagicOS).
 - OCR (v0.1.1): Latin, Japanese, Chinese, Korean via ML Kit. Arabic and Devanagari source text have NO OCR yet (ML Kit has none); plan: Tesseract (Apache-2.0) with ara traineddata in Phase 4. The app shows a message instead of failing silently.
 - v0.1.1 added from first device test: black-frame detection (protected apps), stage/error toasts.
-- Manual mode only (tap bubble). No auto/region/full-screen modes yet.
+- Manual mode only (tap bubble). No auto/region/full-screen modes yet (Phase 2).
 - Overlay hidden during capture; protected (FLAG_SECURE) screens will return blank frames.
 - Single screen coordinate mapping assumes full-screen overlay aligned with capture; cutout/foldable edge cases untested.
 - Models download needs internet once. No Play Billing, no release signing, no AAB yet.
@@ -10,3 +10,5 @@
 - Build env: 2 GB RAM; R8 release builds need ~5 min and -Xmx1700m. APKs are arm64-v8a only. Minified "preview" build (debug-signed) not runtime-tested; debug build is the safer one.
 - Google Drive tool upload limit is 25 MB; APKs are 41 MB (debug) / 33 MB (minified), so delivery needs another route.
 - Signing key lives outside the repo (sandbox ~/keys, gitignored/not committed). Losing it means users must uninstall before updating. Back it up before Play upload; Play App Signing will use its own key.
+- Overlay readability: the translation layer must stay at window alpha <= 0.8 (Android 12 untrusted-touch rule), so original text faintly shows through the boxes. Boxes are opaque and text is clipped; an opacity/size setting is planned.
+- First tap after install downloads translation models (about 30 s on Wi-Fi); the status pill shows this now.
