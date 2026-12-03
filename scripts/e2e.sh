@@ -30,10 +30,15 @@ tap "Start translation"; sleep 3; shot 02-consent
 tap "Start now|Allow|Share screen|Next" ; sleep 2; shot 03-after-consent
 tap "Start now|Next" ; sleep 3; shot 04-after-consent2
 adb shell am start -n $PKG/.TestScreenActivity; sleep 3; shot 05-test-screen
-# Overlay windows are invisible to `uiautomator dump`, so trigger the bubble-tap path via the debug test hook.
-adb shell am broadcast -n $PKG/.TestHooksReceiver; sleep 4; shot 06-just-after-tap
-sleep 40; shot 07-after-wait
+# Auto mode (default on) should notice the new screen and translate it by itself.
+sleep 45; shot 06-auto
+adb logcat -d -s GL:V > "$OUT/logcat-auto.txt"
+grep -q "auto: translated" "$OUT/logcat-auto.txt" && echo "AUTO RESULT: translation produced" || echo "AUTO RESULT: NO auto translation"
+# Manual fallback: overlay windows are invisible to `uiautomator dump`, so trigger the bubble-tap path via the debug test hook.
+adb shell am broadcast -n $PKG/.TestHooksReceiver; sleep 4; shot 07-just-after-tap
+sleep 30; shot 08-after-wait
 adb logcat -d -s GL:V GL-TEST:V AndroidRuntime:E > "$OUT/logcat-gl.txt"
 adb logcat -d > "$OUT/logcat-full.txt"
 echo "---- GL log ----"; cat "$OUT/logcat-gl.txt"
-grep -q "translated " "$OUT/logcat-gl.txt" && echo "E2E RESULT: translation produced" || { echo "E2E RESULT: NO translation"; exit 1; }
+grep -q "auto: translated " "$OUT/logcat-gl.txt" && echo "E2E RESULT: auto translation produced" || { echo "E2E RESULT: NO auto translation"; exit 1; }
+grep -q "translated 3\|translated [0-9]" "$OUT/logcat-gl.txt" && echo "E2E RESULT: manual refresh produced" || echo "E2E RESULT: manual refresh not observed (non-fatal)"

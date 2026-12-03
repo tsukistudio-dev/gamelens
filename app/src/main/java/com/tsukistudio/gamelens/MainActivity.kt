@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     fun Home(prefs: Prefs) {
         var src by remember { mutableStateOf(prefs.source) }
         var tgt by remember { mutableStateOf(prefs.target) }
+        var auto by remember { mutableStateOf(prefs.autoMode) }
         var status by remember { mutableStateOf("") }
         var running by remember { mutableStateOf(CaptureService.running) }
         val scope = rememberCoroutineScope()
@@ -58,6 +59,10 @@ class MainActivity : ComponentActivity() {
             Text(stringResource(R.string.tagline), style = MaterialTheme.typography.titleMedium)
             LangPicker(stringResource(R.string.source_lang), src, true) { src = it; prefs.source = it }
             LangPicker(stringResource(R.string.target_lang), tgt, false) { tgt = it; prefs.target = it }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(stringResource(R.string.auto_mode), Modifier.weight(1f))
+                Switch(auto, { auto = it; prefs.autoMode = it })
+            }
             Button(onClick = {
                 status = getString(R.string.models_downloading)
                 scope.launch {

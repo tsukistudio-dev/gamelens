@@ -10,3 +10,6 @@ Release-style build: non-debuggable, R8-minified, signed with a persistent proje
 
 ## 0.1.3 (2026-12-03)
 Emulator-verified end-to-end release. On-screen status pill (Translating / downloading models / errors) so first use is not silent. Auto source now downloads Japanese + English models up front. Debug broadcast test hook for CI. Overlay: opaque boxes, text clipped to its box, font capped near reading size.
+
+## 0.2.0 (2026-12-03)
+Auto mode (default on): the screen is watched and re-translated only when its content actually changes (downscaled frame diff, 1.5 s cadence, min 2.5 s between OCR runs, 8 s hidden re-check under overlay boxes, text-signature dedup so unchanged text is never re-translated). Manual bubble tap kept as refresh/fallback; app has an Auto toggle. Auto mode runs quietly (no toast spam; status pill still shows model downloads and errors).

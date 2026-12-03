@@ -28,5 +28,6 @@
     <string name="ocr_unsupported">التعرف على النص للغة المصدر هذه (العربية أو الهندية) غير متاح بعد.</string>
     <string name="lang_unsupported">اللغة المكتشفة "%1$s" غير مدعومة للترجمة.</string>
     <string name="error_generic">خطأ: %1$s</string>
+    <string name="auto_mode">ترجمة تلقائية عند تغيّر الشاشة</string>
     <string name="models_first_time">جارٍ تنزيل نماذج اللغة (أول مرة فقط، قد يستغرق دقيقة)...</string>
 </resources>

@@ -28,5 +28,6 @@
     <string name="ocr_unsupported">Text recognition for this source language (Arabic or Hindi script) is not available yet.</string>
     <string name="lang_unsupported">Detected language "%1$s" is not supported for translation.</string>
     <string name="error_generic">Error: %1$s</string>
+    <string name="auto_mode">Auto-translate when the screen changes</string>
     <string name="models_first_time">Downloading language models (first time only, can take a minute)...</string>
 </resources>
