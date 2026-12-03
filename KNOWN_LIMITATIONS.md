@@ -1,6 +1,7 @@
 # Known limitations (Phase 1)
 - Untested on any device.
-- OCR reads Latin script only. Arabic, Japanese, Korean, Chinese, Devanagari OCR not yet added.
+- OCR (v0.1.1): Latin, Japanese, Chinese, Korean via ML Kit. Arabic and Devanagari source text have NO OCR yet (ML Kit has none); plan: Tesseract (Apache-2.0) with ara traineddata in Phase 4. The app shows a message instead of failing silently.
+- v0.1.1 added from first device test: black-frame detection (protected apps), stage/error toasts.
 - Manual mode only (tap bubble). No auto/region/full-screen modes yet.
 - Overlay hidden during capture; protected (FLAG_SECURE) screens will return blank frames.
 - Single screen coordinate mapping assumes full-screen overlay aligned with capture; cutout/foldable edge cases untested.

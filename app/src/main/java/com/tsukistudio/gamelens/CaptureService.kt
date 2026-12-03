@@ -32,7 +32,7 @@ class CaptureService : Service() {
     private var overlay: OverlayView? = null
     private var bubble: TextView? = null
     private var bubbleLp: WindowManager.LayoutParams? = null
-    private val ocr: OcrEngine = MlKitLatinOcr()
+    private val ocr = MultiScriptOcr()
     private val tr = Translator2()
 
     override fun onBind(i: Intent?): IBinder? = null
@@ -122,6 +122,19 @@ class CaptureService : Service() {
         job = scope.launch { translateNow() }
     }
 
+    /** A frame that is almost all black usually means protected content (FLAG_SECURE) or no frame yet. */
+    private fun isBlank(b: android.graphics.Bitmap): Boolean {
+        var dark = 0; var n = 0
+        val sx = b.width / 24 + 1; val sy = b.height / 24 + 1
+        var y = 0
+        while (y < b.height) { var x = 0
+            while (x < b.width) { val c = b.getPixel(x, y); n++
+                if (android.graphics.Color.red(c) + android.graphics.Color.green(c) + android.graphics.Color.blue(c) < 12) dark++
+                x += sx }
+            y += sy }
+        return n > 0 && dark == n
+    }
+
     private suspend fun translateNow() {
         val ov = overlay ?: return; val cap = capturer ?: return
         val toast = { id: Int -> Toast.makeText(this, id, Toast.LENGTH_SHORT).show() }
@@ -133,13 +146,23 @@ class CaptureService : Service() {
             val bmp = withContext(Dispatchers.Default) { cap.grab(after = t0) }
             bubble?.visibility = View.VISIBLE; ov.visibility = View.VISIBLE
             if (bmp == null) { toast(R.string.capture_failed); return }
-            val blocks = withContext(Dispatchers.Default) { ocr.recognize(bmp) }
+            if (isBlank(bmp)) { bmp.recycle(); toast(R.string.capture_blank); return }
+            val blocks = withContext(Dispatchers.Default) { ocr.recognize(bmp, prefs.source) }
             bmp.recycle()
+            if (blocks == null) { toast(R.string.ocr_unsupported); return }
             if (blocks.isEmpty()) { toast(R.string.no_text); return }
             toast(R.string.translating)
             val tgt = prefs.target
             var src = prefs.source
-            if (src == "auto") src = tr.detect(blocks.joinToString(". ") { it.text }) ?: "en"
+            if (src == "auto") {
+                val det = tr.detect(blocks.joinToString(". ") { it.text })
+                src = det ?: when (ocr.lastScript) { "ja", "zh", "ko" -> ocr.lastScript; else -> "en" }
+                if (ocr.lastScript in listOf("ja", "zh", "ko") && src !in listOf("ja", "zh", "ko")) src = ocr.lastScript
+            }
+            if (Languages.translatable.none { it.first == src }) {
+                Toast.makeText(this, getString(R.string.lang_unsupported, src), Toast.LENGTH_LONG).show(); return
+            }
+            Toast.makeText(this, "${blocks.size} · ${Languages.name(src)} → ${Languages.name(tgt)}", Toast.LENGTH_SHORT).show()
             if (src == tgt) { Toast.makeText(this, "Source = target (${Languages.name(src)})", Toast.LENGTH_SHORT).show(); return }
             tr.ensureModels(src, tgt)
             val items = withContext(Dispatchers.Default) {
@@ -148,7 +171,7 @@ class CaptureService : Service() {
             ov.setItems(items)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
-            Toast.makeText(this, "Error: ${e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)), Toast.LENGTH_LONG).show()
         } finally {
             bubble?.visibility = View.VISIBLE; overlay?.visibility = View.VISIBLE
         }

@@ -9,6 +9,10 @@ import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.tasks.await
 
@@ -17,9 +21,8 @@ data class TextBlockInfo(val text: String, val box: Rect)
 /** Pluggable OCR interface (more engines come in Phase 4). */
 interface OcrEngine { suspend fun recognize(bmp: Bitmap): List<TextBlockInfo>; fun close() }
 
-/** ML Kit Latin-script OCR. Does NOT read Arabic/CJK/Devanagari; those need other recognizers. */
-class MlKitLatinOcr : OcrEngine {
-    private val rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+/** ML Kit OCR for one script. Arabic and Devanagari OCR are not available in ML Kit. */
+open class MlKitScriptOcr(val script: String, private val rec: TextRecognizer) : OcrEngine {
     override suspend fun recognize(bmp: Bitmap): List<TextBlockInfo> {
         val r = rec.process(InputImage.fromBitmap(bmp, 0)).await()
         return r.textBlocks.mapNotNull { b ->
@@ -29,6 +32,35 @@ class MlKitLatinOcr : OcrEngine {
         }.sortedWith(compareBy({ it.box.top / 40 }, { it.box.left }))
     }
     override fun close() = rec.close()
+}
+
+class MlKitLatinOcr : MlKitScriptOcr("latin", TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS))
+
+/** Picks the recognizer from the source language; on auto it tries all scripts and keeps the one that read the most. */
+class MultiScriptOcr : OcrEngine {
+    private val latin by lazy { MlKitLatinOcr() }
+    private val ja by lazy { MlKitScriptOcr("ja", TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())) }
+    private val zh by lazy { MlKitScriptOcr("zh", TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())) }
+    private val ko by lazy { MlKitScriptOcr("ko", TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())) }
+    var lastScript = ""
+    fun forLang(lang: String): List<OcrEngine>? = when (lang) {
+        "ja" -> listOf(ja); "zh" -> listOf(zh); "ko" -> listOf(ko)
+        "auto" -> listOf(latin, ja, ko, zh)
+        "ar", "hi" -> null            // no OCR for these scripts yet
+        else -> listOf(latin)
+    }
+    suspend fun recognize(bmp: Bitmap, lang: String): List<TextBlockInfo>? {
+        val engines = forLang(lang) ?: return null
+        var best: List<TextBlockInfo> = emptyList(); var bestScore = -1
+        for (e in engines) {
+            val r = e.recognize(bmp)
+            val score = r.sumOf { it.text.length }
+            if (score > bestScore + 5) { best = r; bestScore = score; lastScript = (e as MlKitScriptOcr).script }
+        }
+        return best
+    }
+    override suspend fun recognize(bmp: Bitmap) = recognize(bmp, "auto") ?: emptyList()
+    override fun close() { latin.close(); ja.close(); zh.close(); ko.close() }
 }
 
 /** Offline translation with in-memory LRU cache. */

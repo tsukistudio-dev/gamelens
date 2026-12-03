@@ -24,4 +24,8 @@
     <string name="capture_failed">تعذر التقاط الشاشة (قد يكون التطبيق محميًا).</string>
     <string name="session_ended">انتهت جلسة الالتقاط. ابدأ من جديد للمتابعة.</string>
     <string name="privacy_note">تتم معالجة الشاشة على جهازك ولا يتم حفظها أو رفعها.</string>
+    <string name="capture_blank">الشاشة الملتقطة سوداء بالكامل. قد يمنع هذا التطبيق التقاط الشاشة.</string>
+    <string name="ocr_unsupported">التعرف على النص للغة المصدر هذه (العربية أو الهندية) غير متاح بعد.</string>
+    <string name="lang_unsupported">اللغة المكتشفة "%1$s" غير مدعومة للترجمة.</string>
+    <string name="error_generic">خطأ: %1$s</string>
 </resources>

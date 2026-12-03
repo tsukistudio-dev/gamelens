@@ -24,4 +24,8 @@
     <string name="capture_failed">Could not capture the screen (the app may be protected).</string>
     <string name="session_ended">Capture session ended. Start again to continue.</string>
     <string name="privacy_note">Screens are processed on your device and never saved or uploaded.</string>
+    <string name="capture_blank">The captured screen is completely black. This app may block screen capture.</string>
+    <string name="ocr_unsupported">Text recognition for this source language (Arabic or Hindi script) is not available yet.</string>
+    <string name="lang_unsupported">Detected language "%1$s" is not supported for translation.</string>
+    <string name="error_generic">Error: %1$s</string>
 </resources>
