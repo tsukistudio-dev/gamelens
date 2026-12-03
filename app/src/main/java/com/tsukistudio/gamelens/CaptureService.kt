@@ -138,7 +138,12 @@ class CaptureService : Service() {
 
     private suspend fun translateNow() {
         val ov = overlay ?: return; val cap = capturer ?: return
-        val toast = { id: Int -> Toast.makeText(this, id, Toast.LENGTH_SHORT).show() }
+        var clearJob: Job? = null
+        fun say(msg: String, keepMs: Long = 4000) {
+            Log.i("GL", "status: $msg"); ov.setStatus(msg)
+            clearJob?.cancel(); if (keepMs > 0) clearJob = scope.launch { delay(keepMs); ov.setStatus(null) }
+        }
+        val toast = { id: Int -> say(getString(id)); Toast.makeText(this, id, Toast.LENGTH_SHORT).show() }
         try {
             // Hide-and-capture so OCR never reads our own layers.
             bubble?.visibility = View.INVISIBLE; ov.visibility = View.INVISIBLE
@@ -154,7 +159,7 @@ class CaptureService : Service() {
             Log.i("GL", "ocr: source=${prefs.source} script=${ocr.lastScript} blocks=${blocks?.size}")
             if (blocks == null) { toast(R.string.ocr_unsupported); return }
             if (blocks.isEmpty()) { toast(R.string.no_text); return }
-            toast(R.string.translating)
+            say(getString(R.string.translating), 0)
             val tgt = prefs.target
             var src = prefs.source
             if (src == "auto") {
@@ -164,22 +169,24 @@ class CaptureService : Service() {
             }
             Log.i("GL", "src=$src tgt=$tgt")
             if (Languages.translatable.none { it.first == src }) {
-                Toast.makeText(this, getString(R.string.lang_unsupported, src), Toast.LENGTH_LONG).show(); return
+                say(getString(R.string.lang_unsupported, src), 6000); Toast.makeText(this, getString(R.string.lang_unsupported, src), Toast.LENGTH_LONG).show(); return
             }
             Toast.makeText(this, "${blocks.size} · ${Languages.name(src)} → ${Languages.name(tgt)}", Toast.LENGTH_SHORT).show()
             if (src == tgt) { Toast.makeText(this, "Source = target (${Languages.name(src)})", Toast.LENGTH_SHORT).show(); return }
             Log.i("GL", "ensureModels start")
+            say(getString(R.string.models_first_time), 0)
             tr.ensureModels(src, tgt)
+            say(getString(R.string.translating), 0)
             Log.i("GL", "ensureModels done")
             val items = withContext(Dispatchers.Default) {
                 blocks.map { OverlayItem(it.box, tr.translate(src, tgt, it.text)) }
             }
             Log.i("GL", "translated ${items.size}: " + items.joinToString(" | ") { it.text.take(40) })
-            ov.setItems(items)
+            ov.setStatus(null); ov.setItems(items)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             Log.e("GL", "translate failed", e)
-            Toast.makeText(this, getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)), Toast.LENGTH_LONG).show()
+            val m = getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)); say(m, 8000); Toast.makeText(this, m, Toast.LENGTH_LONG).show()
         } finally {
             bubble?.visibility = View.VISIBLE; overlay?.visibility = View.VISIBLE
         }

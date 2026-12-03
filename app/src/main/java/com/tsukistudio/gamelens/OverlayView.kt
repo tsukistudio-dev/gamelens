@@ -16,9 +16,19 @@ class OverlayView(ctx: Context) : View(ctx) {
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     fun setItems(list: List<OverlayItem>) { items = list; invalidate() }
     fun clear() = setItems(emptyList())
+    private var status: String? = null
+    private val pill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(235, 91, 63, 214) }
+    fun setStatus(s: String?) { status = s; invalidate() }
     val hasItems get() = items.isNotEmpty()
 
     override fun onDraw(c: Canvas) {
+        status?.let { st ->
+            val w = (width * 0.8f).toInt().coerceAtLeast(200)
+            val lay = build(st, 15f * resources.displayMetrics.density, w - 32)
+            val left = (width - w) / 2f; val top = 48f * resources.displayMetrics.density
+            c.drawRoundRect(RectF(left, top, left + w, top + lay.height + 32f), 24f, 24f, pill)
+            c.save(); c.translate(left + 16f, top + 16f); lay.draw(c); c.restore()
+        }
         val loc = IntArray(2); getLocationOnScreen(loc)  // align screen coords with this window
         for (it in items) {
             val r = Rect(it.box).apply { offset(-loc[0], -loc[1]); inset(-4, -2) }
