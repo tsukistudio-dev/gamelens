@@ -63,8 +63,10 @@ class MainActivity : ComponentActivity() {
                 scope.launch {
                     try {
                         val t = Translator2()
-                        val s = if (src == "auto") "en" else src
-                        t.ensureModels(s, tgt); t.close()
+                        // Auto: fetch the common game sources (Japanese, English) so the first tap is not a long wait.
+                        val sources = if (src == "auto") listOf("ja", "en") else listOf(src)
+                        for (s in sources) if (s != tgt) { status = getString(R.string.models_downloading) + " " + Languages.name(s); t.ensureModels(s, tgt) }
+                        t.close()
                         status = getString(R.string.models_ready)
                     } catch (e: Exception) { status = getString(R.string.models_failed) + " (" + e.javaClass.simpleName + ")" }
                 }
