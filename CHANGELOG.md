@@ -19,3 +19,6 @@ Free tier: Auto mode runs 10 min per session, then pauses (bubble tap resumes). 
 
 ## 0.4.0 (2026-12-03)
 Region capture: long-press the bubble, drag a rectangle; only that area is captured, change-detected and translated (tiny drag = full screen again). Region is saved.
+
+## Unreleased
+Fix: auto capture loop no longer spams "Buffer not large enough for pixels" on static screens (grab() now duplicates/rewinds the image plane buffer and handles row-stride padding row by row).
