@@ -12,7 +12,7 @@ data class OverlayItem(val box: Rect, val text: String)
 /** Non-interactive full-screen layer drawing translated text over the original boxes. */
 class OverlayView(ctx: Context) : View(ctx) {
     private var items: List<OverlayItem> = emptyList()
-    private val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(225, 20, 20, 28) }
+    private val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(20, 20, 28) }  // opaque: window alpha (0.8) still applies
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     fun setItems(list: List<OverlayItem>) { items = list; invalidate() }
     fun clear() = setItems(emptyList())
@@ -34,11 +34,14 @@ class OverlayView(ctx: Context) : View(ctx) {
             val r = Rect(it.box).apply { offset(-loc[0], -loc[1]); inset(-4, -2) }
             val w = r.width().coerceAtLeast(40)
             val layoutFor = { size: Float -> build(it.text, size, w - 12) }
-            val size = Geometry.fitTextSize(18f, 200f.coerceAtMost(r.height().toFloat()), r.height() - 6) {
+            // Cap the font near ordinary reading size so long translations stay text-sized instead of filling the block.
+            val maxSize = (20f * resources.displayMetrics.scaledDensity).coerceIn(18f, (r.height() - 6).toFloat().coerceAtLeast(18f))
+            val size = Geometry.fitTextSize(14f, maxSize, r.height() - 6) {
                 s -> layoutFor(s).height }
             val lay = layoutFor(size)
             c.drawRoundRect(RectF(r), 8f, 8f, bg)
-            c.save(); c.translate(r.left + 6f, r.top + ((r.height() - lay.height) / 2f).coerceAtLeast(0f))
+            c.save(); c.clipRect(RectF(r))  // never spill into neighbouring boxes
+            c.translate(r.left + 6f, r.top + ((r.height() - lay.height) / 2f).coerceAtLeast(0f))
             lay.draw(c); c.restore()
         }
     }
