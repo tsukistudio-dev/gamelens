@@ -84,6 +84,15 @@ adb logcat -d -s GL:V > "$OUT/logcat-region.txt"
 adb shell am broadcast -n $PKG/.TestHooksReceiver --es region "" --ez setonly true >/dev/null
 REG_N=$(grep -o "translated [0-9]*" "$OUT/logcat-region.txt" | tail -1 | grep -o "[0-9]*$")
 echo "region translated blocks: ${REG_N:-none} (full screen = 3)"
+# Phase E: English as target language, on the dialog screen and on a visual-novel style screen.
+adb shell am broadcast -n $PKG/.TestHooksReceiver --es target en --ez setonly true >/dev/null
+adb shell am start -n $PKG/.TestScreenActivity; sleep 3; adb logcat -c
+adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot 11-english-dialog
+adb shell am start -n $PKG/.TestScreenActivity --ez vn true; sleep 3
+adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot 12-english-vn
+adb logcat -d -s GL:V > "$OUT/logcat-english.txt"
+adb shell am broadcast -n $PKG/.TestHooksReceiver --es target ar --ez setonly true >/dev/null
+grep "translated" "$OUT/logcat-english.txt" | cut -c1-200
 adb logcat -d -s GL:V GL-TEST:V AndroidRuntime:E > "$OUT/logcat-gl.txt"
 adb logcat -d > "$OUT/logcat-full.txt"
 echo "---- GL log ----"; cat "$OUT/logcat-gl.txt"
