@@ -9,3 +9,4 @@
 - Debug APK includes arm64-v8a and armeabi-v7a only.
 - Build env: 2 GB RAM; R8 release builds need ~5 min and -Xmx1700m. APKs are arm64-v8a only. Minified "preview" build (debug-signed) not runtime-tested; debug build is the safer one.
 - Google Drive tool upload limit is 25 MB; APKs are 41 MB (debug) / 33 MB (minified), so delivery needs another route.
+- Signing key lives outside the repo (sandbox ~/keys, gitignored/not committed). Losing it means users must uninstall before updating. Back it up before Play upload; Play App Signing will use its own key.

@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+import java.util.Properties
+val signProps = Properties().apply { val f = file(System.getProperty("user.home") + "/keys/signing.properties"); if (f.exists()) f.inputStream().use { load(it) } }
 android {
     namespace = "com.tsukistudio.gamelens"
     compileSdk = 35
@@ -10,14 +12,21 @@ android {
         applicationId = "com.tsukistudio.gamelens"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
+    signingConfigs {
+        if (signProps.isNotEmpty()) create("gl") {
+            storeFile = file(signProps["storeFile"] as String); storePassword = signProps["storePassword"] as String
+            keyAlias = signProps["keyAlias"] as String; keyPassword = signProps["keyPassword"] as String
+            enableV1Signing = true; enableV2Signing = true; enableV3Signing = true
+        }
+    }
     buildTypes {
-        release { isMinifyEnabled = true; isShrinkResources = true
+        release { signingConfig = signingConfigs.findByName("gl"); isMinifyEnabled = true; isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") }
-        create("preview") { initWith(getByName("release")); signingConfig = signingConfigs.getByName("debug"); matchingFallbacks += "release" }
+        create("preview") { initWith(getByName("release")); signingConfig = signingConfigs.findByName("gl") ?: signingConfigs.getByName("debug"); matchingFallbacks += "release" }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
