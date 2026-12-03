@@ -24,6 +24,7 @@ class CaptureService : Service() {
         const val ACTION_START = "start"; const val ACTION_STOP = "stop"
         const val EXTRA_CODE = "code"; const val EXTRA_DATA = "data"
         @Volatile var running = false
+        @Volatile var instance: CaptureService? = null   // used by debug-only test hooks
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
@@ -53,6 +54,8 @@ class CaptureService : Service() {
         }.also { it.start() }
         addOverlayAndBubble()
         running = true
+        instance = this
+        Log.i("GL", "service started, capture active")
         return START_NOT_STICKY
     }
 
@@ -115,6 +118,9 @@ class CaptureService : Service() {
         bubble?.let { wm.updateViewLayout(it, lp) }
         prefs.bubbleX = lp.x; prefs.bubbleY = lp.y
     }
+
+    /** Debug/test hook: same path as a bubble tap. */
+    fun testCapture() { if (running) onBubbleTap() }
 
     private fun onBubbleTap() {
         val ov = overlay ?: return
@@ -201,6 +207,7 @@ class CaptureService : Service() {
 
     private fun shutdown() {
         running = false
+        instance = null
         job?.cancel()
         runCatching { overlay?.let { wm.removeView(it) } }; overlay = null
         runCatching { bubble?.let { wm.removeView(it) } }; bubble = null

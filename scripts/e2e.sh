@@ -30,7 +30,8 @@ tap "Start translation"; sleep 3; shot 02-consent
 tap "Start now|Allow|Share screen|Next" ; sleep 2; shot 03-after-consent
 tap "Start now|Next" ; sleep 3; shot 04-after-consent2
 adb shell am start -n $PKG/.TestScreenActivity; sleep 3; shot 05-test-screen
-tap "GameLens translate" ; sleep 4; shot 06-just-after-tap
+# Overlay windows are invisible to `uiautomator dump`, so trigger the bubble-tap path via the debug test hook.
+adb shell am broadcast -n $PKG/.TestHooksReceiver; sleep 4; shot 06-just-after-tap
 sleep 40; shot 07-after-wait
 adb logcat -d -s GL:V GL-TEST:V AndroidRuntime:E > "$OUT/logcat-gl.txt"
 adb logcat -d > "$OUT/logcat-full.txt"

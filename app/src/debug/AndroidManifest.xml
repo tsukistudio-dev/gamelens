@@ -2,5 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity android:name=".TestScreenActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <receiver android:name=".TestHooksReceiver" android:exported="true" />
     </application>
 </manifest>

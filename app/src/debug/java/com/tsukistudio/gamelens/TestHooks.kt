@@ -1,0 +1,20 @@
+package com.tsukistudio.gamelens
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+
+/**
+ * Debug-only test hook (CI end-to-end test). The shell triggers a capture with:
+ *   adb shell am broadcast -n com.tsukistudio.gamelens/.TestHooksReceiver
+ * This takes the exact same code path as tapping the floating bubble.
+ * The overlay window is not visible to `uiautomator dump`, so coordinate taps
+ * on the bubble are fragile; an explicit broadcast is deterministic.
+ */
+class TestHooksReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val svc = CaptureService.instance
+        Log.i("GL", "test hook: capture requested, service running=${svc != null}")
+        svc?.testCapture()
+    }
+}
