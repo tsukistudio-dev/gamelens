@@ -13,3 +13,9 @@ Emulator-verified end-to-end release. On-screen status pill (Translating / downl
 
 ## 0.2.0 (2026-12-03)
 Auto mode (default on): the screen is watched and re-translated only when its content actually changes (downscaled frame diff, 1.5 s cadence, min 2.5 s between OCR runs, 8 s hidden re-check under overlay boxes, text-signature dedup so unchanged text is never re-translated). Manual bubble tap kept as refresh/fallback; app has an Auto toggle. Auto mode runs quietly (no toast spam; status pill still shows model downloads and errors).
+
+## 0.3.0 (2026-12-03)
+Free tier: Auto mode runs 10 min per session, then pauses (bubble tap resumes). Pro license key screen (Gumroad verify, 30-day cache, offline in between). Ko-fi link in settings. Auto OCR remembers the winning script and weighs CJK characters (animated scene misread Japanese as Latin).
+
+## 0.4.0 (2026-12-03)
+Region capture: long-press the bubble, drag a rectangle; only that area is captured, change-detected and translated (tiny drag = full screen again). Region is saved.

@@ -9,6 +9,7 @@ Date: 2026-12-03. Current phase: 1 (Functional Core) built and verified end-to-e
 - Overlay: non-touchable full-screen layer (alpha 0.8 per Android 12 touch rule), opaque clipped boxes, StaticLayout text (Arabic shaping/bidi), font capped near reading size. Status pill for translating/model-download/errors.
 - Notification with Stop action; UI in English and Arabic (RTL); in-app self-test (OCR + translation).
 ## Not done / next
+Phase 2 done in code: auto mode (0.2.0), free/Pro tiers (0.3.0), region capture (0.4.0). Awaiting on-device feedback.
 Phase 2 in progress: auto mode (change detection + throttled re-translation) landed in 0.2.0, on-device confirmation pending. Next: frame dedup tuning, region capture. Phase 2 remainder: (auto, region, full-screen modes, change detection, rotation tuning), Phase 3 (full UI), Phase 4, Phase 5.
 ## Environment
 JDK 17 (~/tools), Gradle 8.9, Android SDK 35 (~/android-sdk), 2 GB RAM / 1 CPU, no device, no emulator.

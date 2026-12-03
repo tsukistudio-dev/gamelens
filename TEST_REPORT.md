@@ -15,3 +15,9 @@ NOT verified: Honor 200 Pro / MagicOS behavior (user install of 0.1.3 pending), 
 ## 0.2.0 — Auto mode, GitHub Actions emulator (API 34)
 Run 47092322546 (success): with NO tap at all, auto mode noticed the synthetic Japanese dialog and translated it ("auto: translated 3" ja->ar); the main settings screen was auto-translated first (13 blocks en->ar). Dedup verified: "auto: text unchanged, skipping" fired when nothing changed. Manual broadcast refresh still works ("manual refresh produced"). Screenshot 06-auto.png shows the overlay up before any manual trigger.
 NOT verified: real game footage, MagicOS behavior, battery over long sessions, auto-mode behavior with fast-moving action scenes (diff threshold tuned on static dialogs).
+
+## 0.3.0 fast-scene test (CI run 47104611095, Android 14 emulator, software rendered)
+Dialogue cycled every 2 s for ~3.5 min: 15 change detections, 6 translations, 8 text-unchanged skips (dedupe), 1 duplicate. Warm latency change->Arabic 5.6-7.3 s; cold/model-download passes 26-37 s. CPU 150-190% of one core while the scene kept changing. A 2 s cycle outruns a ~6 s OCR pass, so some states are never translated. Found and fixed: Japanese read as Latin garbage on changed scenes. Emulator only; real-device speed unmeasured.
+
+## 0.4.0 region capture (CI run 47112928138)
+Region 0,820,1080,990 on the static dialog: 1 block translated (full screen = 3); screenshot 10-region.png shows only the top strip overlaid. The drag UI itself (long-press, rectangle drawing) is NOT exercised in CI: the test sets the region by broadcast. Untested on a real touch screen.
