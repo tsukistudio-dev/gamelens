@@ -52,21 +52,26 @@ class OverlayView(ctx: Context) : View(ctx) {
         val pad = (4 * d).toInt()
         val dn = resources.displayMetrics.scaledDensity
         val minSp = 10f * dn; val maxSp = 18f * dn
+        val placed = ArrayList<Rect>()
         for (it in items) {
             val src = Rect(it.box).apply { offset(-loc[0], -loc[1]) }
             val w0 = src.width() + 2 * pad
-            val w1 = minOf((src.width() * 1.5f).toInt() + 2 * pad, width - pad)
-            // Anchored to its source box. Biggest readable font that fits the box height; wider than the box
-            // only up to 1.5x and only when the text really needs it.
-            var size = maxSp; var lay = build(it.text, size, w1 - 2 * pad)
-            while (size > minSp && lay.height > src.height() + pad / 2) { size -= dn; lay = build(it.text, size, w1 - 2 * pad) }
+            val wMax = minOf((src.width() * 1.3f).toInt() + 2 * pad, width - pad)
+            val single = src.height() < 2.4f * minSp
+            // Biggest font whose text fits the source box: one line for a one-line source, else the box height.
+            var size = maxSp; var lay = build(it.text, size, wMax - 2 * pad)
+            fun fits(l: android.text.StaticLayout) = if (single) l.lineCount == 1 else l.height <= src.height() + pad
+            while (size > minSp && !fits(lay)) { size -= dn * 0.5f; lay = build(it.text, size, wMax - 2 * pad) }
             val natural = (0 until lay.lineCount).maxOf { i -> lay.getLineWidth(i) }.toInt() + 2 * pad
-            val pw = natural.coerceIn(w0.coerceAtMost(w1), w1)
-            if (pw < w1) lay = build(it.text, size, pw - 2 * pad)
-            val ph = minOf(maxOf(src.height() + pad / 2, lay.height + pad), (src.height() * 2.2f).toInt() + pad)
+            val pw = natural.coerceIn(minOf(w0, wMax), wMax)
+            lay = build(it.text, size, pw - 2 * pad)
+            val ph = minOf(maxOf(src.height(), lay.height + pad), (src.height() * 1.8f).toInt() + pad)
             val l = (src.centerX() - pw / 2).coerceIn(0, (width - pw).coerceAtLeast(0))
             val t = (src.centerY() - ph / 2).coerceIn(0, (height - ph).coerceAtLeast(0))
             val r = Rect(l, t, l + pw, t + ph)
+            // A box we cannot place without covering a neighbour is skipped rather than drawn in the wrong place.
+            if (placed.any { o -> Geometry.overlapFrac(r, o) > 0.3f }) continue
+            placed.add(r)
             val rf = RectF(r)
             drawPanel(c, r, rf, loc)
             c.save(); c.clipRect(rf)
