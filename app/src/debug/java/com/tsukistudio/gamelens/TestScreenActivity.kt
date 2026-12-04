@@ -55,14 +55,14 @@ class TestScreenActivity : Activity() {
         val col = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
         val cards = listOf(
             "ゲーム通知" to "アラームとリマインダーの設定が許可されていないため、通知が通常よりも遅れて届くことがあります。",
-            "イベント開催中" to "新しいイベントが始まりました。ログインして限定報酬を受け取ろう！",
+            "イベント開催中" to "新しいイベントが始まりました！",
             "フレンド申請" to "さくらさんがあなたにフレンド申請を送りました。")
         for ((t, b) in cards) {
             val card = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(48, 36, 48, 40)
                 background = GradientDrawable().apply { setColor(Color.rgb(245, 245, 250)); cornerRadius = 48f } }
             card.addView(TextView(this).apply { text = t; textSize = 20f; setTextColor(Color.rgb(20, 20, 30)); setTypeface(typeface, android.graphics.Typeface.BOLD) })
             card.addView(TextView(this).apply { text = b; textSize = 17f; setTextColor(Color.rgb(70, 70, 85)); setPadding(0, 16, 0, 0) })
-            col.addView(card, android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 36) })
+            col.addView(card, android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 64) })
         }
         root.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { setMargins(40, 560, 40, 0) })
         return root
