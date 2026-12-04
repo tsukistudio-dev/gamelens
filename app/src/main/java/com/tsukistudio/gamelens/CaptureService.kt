@@ -246,7 +246,7 @@ class CaptureService : Service() {
             say(getString(R.string.translating), 0)
             Log.i("GL", "ensureModels done")
             val items = withContext(Dispatchers.Default) {
-                blocks.map { OverlayItem(it.box, tr.translate(src, tgt, it.text)) }
+                blocks.mapNotNull { b -> val t = tr.translate(src, tgt, b.text); if (Geometry.plausibleTranslation(b.text, t)) OverlayItem(b.box, t) else null }
             }
             Log.i("GL", (if (quiet) "auto: translated " else "translated ") + items.size + ": " + items.joinToString(" | ") { it.text.take(40) })
             lastSig = sig
