@@ -38,6 +38,15 @@ adb shell am start -n $PKG/.MainActivity; sleep 5
 tap "Start translation"; sleep 3; shot 02-consent
 tap "Start now|Allow|Share screen|Next" ; sleep 2; shot 03-after-consent
 tap "Start now|Next" ; sleep 3; shot 04-after-consent2
+if [ -f "$(dirname "$0")/MENU_ONLY" ]; then
+  HOOK="adb shell am broadcast -n $PKG/.TestHooksReceiver"
+  $HOOK --ez auto false --es source ja --es target en --ez setonly true >/dev/null
+  adb shell wm size 2400x1080; adb shell wm density 420; sleep 2
+  adb shell am start -n $PKG/.TestScreenActivity --ez menu true; sleep 4; shot menu-0-before; adb logcat -c
+  $HOOK >/dev/null; sleep 35; shot menu-1-translated
+  adb logcat -d -s GL:V > "$OUT/logcat-menu.txt"; adb shell wm size reset; adb shell wm density reset
+  echo "MENU ONLY DONE"; exit 0
+fi
 adb shell am start -n $PKG/.TestScreenActivity; sleep 3; shot 05-test-screen
 # Auto mode (default on) should notice the new screen and translate it by itself.
 sleep 45; shot 06-auto

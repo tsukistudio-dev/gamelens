@@ -35,6 +35,7 @@ class TestScreenActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         anim = intent.getBooleanExtra("anim", false)
+        if (intent.getBooleanExtra("menu", false)) { requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE; setContentView(menuScreen()); return }
         if (intent.getBooleanExtra("notif", false)) { setContentView(notifScreen()); return }
         if (intent.getBooleanExtra("vn", false)) { setContentView(visualNovel()); return }
         val root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(20, 20, 30)) }
@@ -46,6 +47,34 @@ class TestScreenActivity : Activity() {
         root.addView(tv, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { setMargins(40, 0, 40, 0) })
         setContentView(root)
         if (anim) h.postDelayed(tick, 2000)
+    }
+
+    /** Synthetic (mock, not a real game) landscape game menu: title bar, three tabs, list rows with tags, close button. */
+    private fun menuScreen(): FrameLayout {
+        fun box(c: Int, r: Float) = GradientDrawable().apply { setColor(c); cornerRadius = r }
+        fun tv(t: String, sp: Float, col: Int, bold: Boolean = false) = TextView(this).apply { text = t; textSize = sp; setTextColor(col)
+            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(40, 30, 50)) }
+        val dlg = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; background = box(Color.rgb(250, 245, 235), 24f) }
+        val title = tv("お知らせ", 20f, Color.WHITE, true).apply { setPadding(40, 14, 40, 14); background = box(Color.rgb(40, 90, 170), 0f) }
+        dlg.addView(title, android.widget.LinearLayout.LayoutParams(-1, -2))
+        val tabs = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL }
+        for ((i, t) in listOf("更新情報", "開催情報", "不具合情報").withIndex())
+            tabs.addView(tv(t, 14f, if (i == 1) Color.WHITE else Color.rgb(60, 60, 80), true).apply { gravity = Gravity.CENTER; setPadding(10, 18, 10, 18)
+                background = box(if (i == 1) Color.rgb(230, 120, 40) else Color.rgb(200, 205, 220), 12f) }, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(8, 12, 8, 12) })
+        dlg.addView(tabs, android.widget.LinearLayout.LayoutParams(-1, -2))
+        val rows = listOf("12月深淵討伐戦 開催決定！" to "2026/12/01", "新キャラクター登場ガチャ開催のお知らせ" to "2026/11/28", "冬のログインボーナス実施のお知らせ" to "2026/11/25")
+        for ((t, d) in rows) {
+            val row = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(20, 14, 20, 14) }
+            row.addView(tv("イベント", 12f, Color.WHITE, true).apply { setPadding(14, 4, 14, 4); background = box(Color.rgb(50, 160, 90), 8f) })
+            row.addView(tv(t, 16f, Color.rgb(30, 30, 40)).apply { setPadding(24, 0, 0, 0) }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(tv(d, 12f, Color.rgb(110, 110, 120)))
+            dlg.addView(row, android.widget.LinearLayout.LayoutParams(-1, -2))
+        }
+        val close = tv("閉じる", 16f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(60, 14, 60, 14); background = box(Color.rgb(90, 90, 130), 30f) }
+        dlg.addView(close, android.widget.LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, 16, 0, 20) })
+        root.addView(dlg, FrameLayout.LayoutParams(1500, -2, Gravity.CENTER))
+        return root
     }
 
     /** Store-shot scene: a phone screen with Japanese notification cards (mock, drawn here; real system shade covers app overlays). */

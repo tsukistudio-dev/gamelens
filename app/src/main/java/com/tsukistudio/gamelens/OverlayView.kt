@@ -49,25 +49,24 @@ class OverlayView(ctx: Context) : View(ctx) {
         }
         val loc = IntArray(2); getLocationOnScreen(loc)  // align screen coords with this window
         val d = resources.displayMetrics.density
-        val pad = (8 * d).toInt()
-        val placed = ArrayList<Rect>()
-        val size = (18f * resources.displayMetrics.scaledDensity).coerceAtLeast(16f)
-        for (it in items.sortedBy { it.box.top }) {
+        val pad = (4 * d).toInt()
+        val dn = resources.displayMetrics.scaledDensity
+        val minSp = 10f * dn; val maxSp = 18f * dn
+        for (it in items) {
             val src = Rect(it.box).apply { offset(-loc[0], -loc[1]) }
-            // Readable size first; grow the panel to fit the text rather than shrinking it into a clipped box.
-            var pw = (src.width() + 2 * pad).coerceAtMost(width - 2 * pad)
-            var lay = build(it.text, size, pw - 2 * pad)
-            if (lay.height > src.height() * 1.4f + 2 * pad && pw < width * 0.9f) {  // narrow source, long translation: widen
-                pw = (width * 0.9f).toInt(); lay = build(it.text, size, pw - 2 * pad)
-            }
-            val ph = maxOf(src.height() + pad, lay.height + 2 * pad)
-            var l = if (pw >= width * 0.9f) (width - pw) / 2 else src.left - pad
-            l = l.coerceIn(pad / 2, (width - pw - pad / 2).coerceAtLeast(pad / 2))
-            var t = src.centerY() - ph / 2
-            // Never stack on a panel already placed: push down past it.
-            for (q in placed) if (l < q.right && l + pw > q.left && t < q.bottom + 4 && t + ph > q.top) t = q.bottom + 6
-            t = t.coerceIn(0, (height - ph).coerceAtLeast(0))
-            val r = Rect(l, t, l + pw, t + ph); placed.add(r)
+            val w0 = src.width() + 2 * pad
+            val w1 = minOf((src.width() * 1.5f).toInt() + 2 * pad, width - pad)
+            // Anchored to its source box. Biggest readable font that fits the box height; wider than the box
+            // only up to 1.5x and only when the text really needs it.
+            var size = maxSp; var lay = build(it.text, size, w1 - 2 * pad)
+            while (size > minSp && lay.height > src.height() + pad / 2) { size -= dn; lay = build(it.text, size, w1 - 2 * pad) }
+            val natural = (0 until lay.lineCount).maxOf { i -> lay.getLineWidth(i) }.toInt() + 2 * pad
+            val pw = natural.coerceIn(w0.coerceAtMost(w1), w1)
+            if (pw < w1) lay = build(it.text, size, pw - 2 * pad)
+            val ph = minOf(maxOf(src.height() + pad / 2, lay.height + pad), (src.height() * 2.2f).toInt() + pad)
+            val l = (src.centerX() - pw / 2).coerceIn(0, (width - pw).coerceAtLeast(0))
+            val t = (src.centerY() - ph / 2).coerceIn(0, (height - ph).coerceAtLeast(0))
+            val r = Rect(l, t, l + pw, t + ph)
             val rf = RectF(r)
             drawPanel(c, r, rf, loc)
             c.save(); c.clipRect(rf)
