@@ -50,18 +50,24 @@ class OverlayView(ctx: Context) : View(ctx) {
         val loc = IntArray(2); getLocationOnScreen(loc)  // align screen coords with this window
         val d = resources.displayMetrics.density
         val pad = (8 * d).toInt()
-        for (it in items) {
+        val placed = ArrayList<Rect>()
+        val size = (18f * resources.displayMetrics.scaledDensity).coerceAtLeast(16f)
+        for (it in items.sortedBy { it.box.top }) {
             val src = Rect(it.box).apply { offset(-loc[0], -loc[1]) }
-            // Readable text size first, then grow the panel to fit it (never shrink text into a clipped box).
-            val minW = (width * 0.55f).toInt()
-            var pw = maxOf(src.width() + 2 * pad, minW).coerceAtMost(width - 2 * pad)
-            val size = (18f * resources.displayMetrics.scaledDensity).coerceAtLeast(16f)
-            val lay = build(it.text, size, pw - 2 * pad)
+            // Readable size first; grow the panel to fit the text rather than shrinking it into a clipped box.
+            var pw = (src.width() + 2 * pad).coerceAtMost(width - 2 * pad)
+            var lay = build(it.text, size, pw - 2 * pad)
+            if (lay.height > src.height() * 1.4f + 2 * pad && pw < width * 0.9f) {  // narrow source, long translation: widen
+                pw = (width * 0.9f).toInt(); lay = build(it.text, size, pw - 2 * pad)
+            }
             val ph = maxOf(src.height() + pad, lay.height + 2 * pad)
-            var l = src.centerX() - pw / 2; var t = src.centerY() - ph / 2
+            var l = if (pw >= width * 0.9f) (width - pw) / 2 else src.left - pad
             l = l.coerceIn(pad / 2, (width - pw - pad / 2).coerceAtLeast(pad / 2))
+            var t = src.centerY() - ph / 2
+            // Never stack on a panel already placed: push down past it.
+            for (q in placed) if (l < q.right && l + pw > q.left && t < q.bottom + 4 && t + ph > q.top) t = q.bottom + 6
             t = t.coerceIn(0, (height - ph).coerceAtLeast(0))
-            val r = Rect(l, t, l + pw, t + ph)
+            val r = Rect(l, t, l + pw, t + ph); placed.add(r)
             val rf = RectF(r)
             drawPanel(c, r, rf, loc)
             c.save(); c.clipRect(rf)

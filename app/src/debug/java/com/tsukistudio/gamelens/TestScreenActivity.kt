@@ -64,7 +64,7 @@ class TestScreenActivity : Activity() {
             card.addView(TextView(this).apply { text = b; textSize = 17f; setTextColor(Color.rgb(70, 70, 85)); setPadding(0, 16, 0, 0) })
             col.addView(card, android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 36) })
         }
-        root.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { setMargins(40, 360, 40, 0) })
+        root.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { setMargins(40, 560, 40, 0) })
         return root
     }
 
