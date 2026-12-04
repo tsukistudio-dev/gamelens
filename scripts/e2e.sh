@@ -114,6 +114,18 @@ adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot rea
 adb shell input swipe 540 1700 540 900 400; sleep 3
 adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot real-2-chrome-scrolled
 adb logcat -d -s GL:V > "$OUT/logcat-real.txt"
+# Phase H: the official Wikipedia Android app (wikimedia GitHub release APK, no Play), opened on a Japanese article.
+curl -sL -o /tmp/wp.apk https://github.com/wikimedia/apps-android-wikipedia/releases/download/latest/app-alpha-universal-release.apk
+ls -la /tmp/wp.apk; adb install -r /tmp/wp.apk 2>&1 | tail -2
+adb shell am start -a android.intent.action.VIEW -d "https://ja.wikipedia.org/wiki/%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88!_Re:Dive" -p org.wikipedia.alpha 2>&1 | tail -1
+sleep 20; shot wiki-0-launch
+tap "^Skip$|Skip" ; sleep 3
+adb shell am start -a android.intent.action.VIEW -d "https://ja.wikipedia.org/wiki/%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88!_Re:Dive" -p org.wikipedia.alpha 2>&1 | tail -1
+sleep 20; shot wiki-1-article-before; adb logcat -c
+adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot wiki-2-translated
+adb shell input swipe 540 1700 540 900 400; sleep 3
+adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot wiki-3-scrolled
+adb logcat -d -s GL:V > "$OUT/logcat-wiki.txt"
 adb shell am broadcast -n $PKG/.TestHooksReceiver --es target ar --ez setonly true >/dev/null
 grep "translated" "$OUT/logcat-english.txt" | cut -c1-200
 adb logcat -d -s GL:V GL-TEST:V AndroidRuntime:E > "$OUT/logcat-gl.txt"
