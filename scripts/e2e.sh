@@ -104,28 +104,34 @@ adb logcat -d -s GL:V > "$OUT/logcat-english.txt"
 adb shell am start -n $PKG/.TestScreenActivity --ez notif true >/dev/null; sleep 3; adb logcat -c
 adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 40; shot store-1-notification
 adb logcat -d -s GL:V > "$OUT/logcat-store.txt"
-# Phase G: REAL Japanese content in a real app: Chrome showing Japanese Wikipedia (the Princess Connect Re:Dive article), translated to English.
+# Phase M: MANUAL mode (auto off), real apps, real Japanese content. Nothing is translated until the hook "taps the bubble".
+HOOK="adb shell am broadcast -n $PKG/.TestHooksReceiver"
+$HOOK --ez auto false --ez setonly true >/dev/null; $HOOK --ez clear true >/dev/null; sleep 2
+URL="https://ja.wikipedia.org/wiki/%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88!_Re:Dive"
 adb root >/dev/null 2>&1; sleep 3
 adb shell 'echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line; chmod 755 /data/local/tmp/chrome-command-line' 2>&1 | head -2
 adb shell am force-stop com.android.chrome
-adb shell am start -a android.intent.action.VIEW -d "https://ja.wikipedia.org/wiki/%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88!_Re:Dive" com.android.chrome 2>&1 | tail -1
-sleep 25; shot real-0-chrome-before; adb logcat -c
-adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot real-1-chrome-translated
-adb shell input swipe 540 1700 540 900 400; sleep 3
-adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot real-2-chrome-scrolled
-adb logcat -d -s GL:V > "$OUT/logcat-real.txt"
-# Phase H: the official Wikipedia Android app (wikimedia GitHub release APK, no Play), opened on a Japanese article.
+adb shell am start -a android.intent.action.VIEW -d "$URL" com.android.chrome 2>&1 | tail -1
+sleep 25; shot m-0-chrome-popup-no-overlay
+tap "No thanks|No Thanks" ; sleep 3; shot m-1-chrome-popup-dismissed; adb logcat -c
+$HOOK >/dev/null; sleep 45; shot m-2-chrome-translated-manual
+$HOOK --ez clear true >/dev/null; adb shell input swipe 540 1700 540 700 400; sleep 3
+$HOOK >/dev/null; sleep 45; shot m-3-chrome-scrolled-manual
+adb logcat -d -s GL:V > "$OUT/logcat-chrome-manual.txt"
+# Official Wikipedia Android app (wikimedia GitHub release APK, no Play).
+$HOOK --ez clear true >/dev/null
 curl -sL -o /tmp/wp.apk https://github.com/wikimedia/apps-android-wikipedia/releases/download/latest/app-alpha-universal-release.apk
 ls -la /tmp/wp.apk; adb install -r /tmp/wp.apk 2>&1 | tail -2
-adb shell am start -a android.intent.action.VIEW -d "https://ja.wikipedia.org/wiki/%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88!_Re:Dive" -p org.wikipedia.alpha 2>&1 | tail -1
-sleep 20; shot wiki-0-launch
+adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha 2>&1 | tail -1
+sleep 20; shot w-0-launch
 tap "^Skip$|Skip" ; sleep 3
-adb shell am start -a android.intent.action.VIEW -d "https://ja.wikipedia.org/wiki/%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88!_Re:Dive" -p org.wikipedia.alpha 2>&1 | tail -1
-sleep 20; shot wiki-1-article-before; adb logcat -c
-adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot wiki-2-translated
-adb shell input swipe 540 1700 540 900 400; sleep 3
-adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot wiki-3-scrolled
-adb logcat -d -s GL:V > "$OUT/logcat-wiki.txt"
+adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha 2>&1 | tail -1
+sleep 20; shot w-1-article-before; adb logcat -c
+$HOOK >/dev/null; sleep 45; shot w-2-translated-manual
+$HOOK --ez clear true >/dev/null; adb shell input swipe 540 1700 540 900 400; sleep 3
+$HOOK >/dev/null; sleep 45; shot w-3-scrolled-manual
+adb logcat -d -s GL:V > "$OUT/logcat-wiki-manual.txt"
+$HOOK --ez clear true --ez auto true >/dev/null
 adb shell am broadcast -n $PKG/.TestHooksReceiver --es target ar --ez setonly true >/dev/null
 grep "translated" "$OUT/logcat-english.txt" | cut -c1-200
 adb logcat -d -s GL:V GL-TEST:V AndroidRuntime:E > "$OUT/logcat-gl.txt"

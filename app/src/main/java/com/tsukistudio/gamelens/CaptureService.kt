@@ -162,6 +162,8 @@ class CaptureService : Service() {
 
     /** Debug/test hook: same path as a bubble tap. */
     fun testCapture() { if (running) onBubbleTap() }
+    /** Debug/test hook: drop whatever the overlay currently shows. */
+    fun testClear() { job?.cancel(); overlay?.clear(); lastSig = "" }
 
     private fun onBubbleTap() {
         val ov = overlay ?: return
