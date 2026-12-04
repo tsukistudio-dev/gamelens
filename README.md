@@ -19,7 +19,7 @@ Requires Android 8.0+ (tested on Android 14 emulator; real-device reports welcom
 Everything stays on your phone. See PRIVACY.md.
 
 ## Support the project
-GameLens is free. If it helps you: https://ko-fi.com/mostafaamin
+GameLens is free. If it helps you: https://ko-fi.com/tsukistudio
 
 ## Build
 `gradle :app:assembleDebug` (JDK 17, Android SDK 35).
