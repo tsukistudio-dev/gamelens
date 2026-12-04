@@ -20,5 +20,6 @@ Free tier: Auto mode runs 10 min per session, then pauses (bubble tap resumes). 
 ## 0.4.0 (2026-12-03)
 Region capture: long-press the bubble, drag a rectangle; only that area is captured, change-detected and translated (tiny drag = full screen again). Region is saved.
 
-## Unreleased
+## 0.4.1
 Fix: auto capture loop no longer spams "Buffer not large enough for pixels" on static screens (grab() now duplicates/rewinds the image plane buffer and handles row-stride padding row by row).
+Overlay (0.4.1): translated text is now on a flat opaque-looking panel. The captured frame is painted back inside each panel with colour compensation for the 0.8 window alpha, so the source text no longer ghosts through. Panels grow to fit the text (min 16sp, 1.25 line spacing, no clipping), RTL text such as Arabic aligns right.

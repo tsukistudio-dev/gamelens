@@ -26,6 +26,15 @@ adb shell settings put global window_animation_scale 0; adb shell settings put g
 adb logcat -c
 adb shell input keyevent KEYCODE_HOME; sleep 20; dismiss_anr
 adb shell am start -n $PKG/.MainActivity; sleep 6; shot 01-main
+# Store shots 2+3 (Japanese -> English), taken before capture starts so no overlay is on the app UI.
+adb shell am force-stop $PKG; sleep 1
+adb shell am broadcast -n $PKG/.TestHooksReceiver --es source ja --es target en --ez setonly true >/dev/null
+adb shell am start -n $PKG/.MainActivity; sleep 6; shot store-2-main
+tap "Japanese|From"; sleep 2; shot store-3-language-pair
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell am broadcast -n $PKG/.TestHooksReceiver --es source auto --es target ar --ez setonly true >/dev/null
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity; sleep 5
 tap "Start translation"; sleep 3; shot 02-consent
 tap "Start now|Allow|Share screen|Next" ; sleep 2; shot 03-after-consent
 tap "Start now|Next" ; sleep 3; shot 04-after-consent2
@@ -91,6 +100,15 @@ adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot 11-
 adb shell am start -n $PKG/.TestScreenActivity --ez vn true; sleep 3
 adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot 12-english-vn
 adb logcat -d -s GL:V > "$OUT/logcat-english.txt"
+# Phase F: store shot 1: a real system notification in Japanese, shade open, translated to English.
+adb shell am start -n $PKG/.TestScreenActivity --ez vn true >/dev/null; sleep 2
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell cmd notification post -S bigtext -t 'ゲーム通知' glens1 'アラームとリマインダーの設定が許可されていないため、通知が通常よりも遅れて届くことがあります。設定アプリから許可してください。'
+adb shell cmd notification post -S bigtext -t 'イベント開催中' glens2 '新しいイベントが始まりました。ログインして限定報酬を受け取ろう！'
+sleep 2; adb shell cmd statusbar expand-notifications; sleep 3; adb logcat -c
+adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 40; shot store-1-notification
+adb logcat -d -s GL:V > "$OUT/logcat-store.txt"
+adb shell cmd statusbar collapse
 adb shell am broadcast -n $PKG/.TestHooksReceiver --es target ar --ez setonly true >/dev/null
 grep "translated" "$OUT/logcat-english.txt" | cut -c1-200
 adb logcat -d -s GL:V GL-TEST:V AndroidRuntime:E > "$OUT/logcat-gl.txt"

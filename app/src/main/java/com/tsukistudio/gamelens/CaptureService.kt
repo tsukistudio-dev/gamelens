@@ -253,6 +253,7 @@ class CaptureService : Service() {
             clearJob?.cancel(); if (keepMs > 0) clearJob = scope.launch { delay(keepMs); ov.setStatus(null) }
         }
         val toast = { id: Int -> say(getString(id)); if (!quiet) Toast.makeText(this, id, Toast.LENGTH_SHORT).show() }
+        var keep = false; var frame: Bitmap? = null
         try {
             // Hide-and-capture so OCR never reads our own layers.
             bubble?.visibility = View.INVISIBLE; ov.visibility = View.INVISIBLE
@@ -262,15 +263,15 @@ class CaptureService : Service() {
             Log.i("GL", "grab: ${bmp?.width}x${bmp?.height} in ${SystemClock.elapsedRealtime() - t0} ms")
             bubble?.visibility = View.VISIBLE; ov.visibility = View.VISIBLE
             if (bmp == null) { toast(R.string.capture_failed); return }
+            frame = bmp
             if (isBlank(bmp).also { Log.i("GL", "blank=$it") }) { bmp.recycle(); toast(R.string.capture_blank); return }
             val (crop, ox, oy) = cropToRegion(bmp)
             val blocks = withContext(Dispatchers.Default) { ocr.recognize(crop, prefs.source) }
             blocks?.forEach { it.box.offset(ox, oy) }
             if (crop !== bmp) crop.recycle()
-            bmp.recycle()
             Log.i("GL", "ocr: source=${prefs.source} script=${ocr.lastScript} blocks=${blocks?.size}")
-            if (blocks == null) { toast(R.string.ocr_unsupported); return }
-            if (blocks.isEmpty()) { if (quiet) { Log.i("GL", "auto: no text"); return }; toast(R.string.no_text); return }
+            if (blocks == null) { bmp.recycle(); toast(R.string.ocr_unsupported); return }
+            if (blocks.isEmpty()) { bmp.recycle(); if (quiet) { Log.i("GL", "auto: no text"); return }; toast(R.string.no_text); return }
             val sig = blocks.joinToString("|") { it.text }
             if (quiet && sig == lastSig && ov.hasItems) { Log.i("GL", "auto: text unchanged, skipping"); return }
             say(getString(R.string.translating), 0)
@@ -297,12 +298,13 @@ class CaptureService : Service() {
             }
             Log.i("GL", (if (quiet) "auto: translated " else "translated ") + items.size + ": " + items.joinToString(" | ") { it.text.take(40) })
             lastSig = sig
-            ov.setStatus(null); ov.setItems(items)
+            ov.setStatus(null); ov.setItems(items, bmp); keep = true
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             Log.e("GL", "translate failed", e)
             val m = getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)); say(m, 8000); Toast.makeText(this, m, Toast.LENGTH_LONG).show()
         } finally {
+            if (!keep) frame?.recycle()
             bubble?.visibility = View.VISIBLE; overlay?.visibility = View.VISIBLE
         }
     }
