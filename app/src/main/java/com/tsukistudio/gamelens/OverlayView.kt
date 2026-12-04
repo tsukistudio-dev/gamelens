@@ -69,6 +69,7 @@ class OverlayView(ctx: Context) : View(ctx) {
             val l = (src.centerX() - pw / 2).coerceIn(0, (width - pw).coerceAtLeast(0))
             val t = (src.centerY() - ph / 2).coerceIn(0, (height - ph).coerceAtLeast(0))
             val r = Rect(l, t, l + pw, t + ph)
+            android.util.Log.i("GL", "panel src=${src.width()}x${src.height()} size=${size.toInt()}px single=$single lines=${lay.lineCount} pw=$pw ph=$ph text=${it.text.take(20)}")
             // A box we cannot place without covering a neighbour is skipped rather than drawn in the wrong place.
             if (placed.any { o -> Geometry.overlapFrac(r, o) > 0.3f }) continue
             placed.add(r)
@@ -96,8 +97,8 @@ class OverlayView(ctx: Context) : View(ctx) {
         c.drawRoundRect(rf, radius, radius, rim)
     }
     private fun build(text: String, size: Float, width: Int): StaticLayout {
-        tp.textSize = size
-        return StaticLayout.Builder.obtain(text, 0, text.length, tp, width.coerceAtLeast(20))
+        val p = TextPaint(tp).apply { textSize = size }
+        return StaticLayout.Builder.obtain(text, 0, text.length, p, width.coerceAtLeast(20))
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
             .setLineSpacing(0f, 1.25f).setIncludePad(false).build()
