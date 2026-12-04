@@ -62,7 +62,7 @@ class OverlayView(ctx: Context) : View(ctx) {
             var size = maxSp; var lay = build(it.text, size, wMax - 2 * pad)
             fun fits(l: android.text.StaticLayout) = if (single) l.lineCount == 1 else l.height <= src.height() + pad
             while (size > minSp && !fits(lay)) { size -= dn * 0.5f; lay = build(it.text, size, wMax - 2 * pad) }
-            val natural = (0 until lay.lineCount).maxOf { i -> lay.getLineWidth(i) }.toInt() + 2 * pad
+            val natural = (0 until lay.lineCount).maxOf { i -> lay.getLineWidth(i) }.let { w -> kotlin.math.ceil(w).toInt() + 3 } + 2 * pad
             val pw = natural.coerceIn(minOf(w0, wMax), wMax)
             lay = build(it.text, size, pw - 2 * pad)
             val ph = minOf(maxOf(src.height(), lay.height + pad), (src.height() * 1.8f).toInt() + pad)
