@@ -104,6 +104,16 @@ adb logcat -d -s GL:V > "$OUT/logcat-english.txt"
 adb shell am start -n $PKG/.TestScreenActivity --ez notif true >/dev/null; sleep 3; adb logcat -c
 adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 40; shot store-1-notification
 adb logcat -d -s GL:V > "$OUT/logcat-store.txt"
+# Phase G: REAL Japanese content in a real app: Chrome showing Japanese Wikipedia (the Princess Connect Re:Dive article), translated to English.
+adb root >/dev/null 2>&1; sleep 3
+adb shell 'echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line; chmod 755 /data/local/tmp/chrome-command-line' 2>&1 | head -2
+adb shell am force-stop com.android.chrome
+adb shell am start -a android.intent.action.VIEW -d "https://ja.wikipedia.org/wiki/%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88!_Re:Dive" com.android.chrome 2>&1 | tail -1
+sleep 25; shot real-0-chrome-before; adb logcat -c
+adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot real-1-chrome-translated
+adb shell input swipe 540 1700 540 900 400; sleep 3
+adb shell am broadcast -n $PKG/.TestHooksReceiver >/dev/null; sleep 50; shot real-2-chrome-scrolled
+adb logcat -d -s GL:V > "$OUT/logcat-real.txt"
 adb shell am broadcast -n $PKG/.TestHooksReceiver --es target ar --ez setonly true >/dev/null
 grep "translated" "$OUT/logcat-english.txt" | cut -c1-200
 adb logcat -d -s GL:V GL-TEST:V AndroidRuntime:E > "$OUT/logcat-gl.txt"
