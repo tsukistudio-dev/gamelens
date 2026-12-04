@@ -21,3 +21,7 @@ Dialogue cycled every 2 s for ~3.5 min: 15 change detections, 6 translations, 8 
 
 ## 0.4.0 region capture (CI run 47112928138)
 Region 0,820,1080,990 on the static dialog: 1 block translated (full screen = 3); screenshot 10-region.png shows only the top strip overlaid. The drag UI itself (long-press, rectangle drawing) is NOT exercised in CI: the test sets the region by broadcast. Untested on a real touch screen.
+
+## Real-device check, 0.4.1 (2026-12-05, reported by the user)
+Honor 200 Pro, 0.4.1 installed, Princess Connect Re:Dive (JP) in-game menu, landscape. Bubble translated live: お知らせ -> "Notification", データ修復 -> "Data repair", お問い合わせ -> "Contact Us", まとめてダウンロード -> "Collective download". Three of four labels correct; the last is understandable but not idiomatic. This is ML Kit offline MT quality, logged as an observation, not a bug.
+Layout observations from the same screenshot (to investigate, not yet reproduced): in landscape two panels ("Notification", "Collective download") span almost the full width and sit left of the dialog buttons instead of over their source labels, and the game's animated background shows through panels because the panel backdrop is the frame captured a moment earlier. Likely causes: OCR merged or mis-boxed button labels, and my 0.4.1 widen-for-long-text rule applying to short labels in landscape.
