@@ -43,7 +43,7 @@ if [ -f "$(dirname "$0")/MENU_ONLY" ]; then
   $HOOK --ez auto false --es source ja --es target en --ez setonly true >/dev/null
   adb shell wm size 2400x1080; adb shell wm density 420; sleep 2
   adb shell am start -n $PKG/.TestScreenActivity --ez menu true; sleep 4; shot menu-0-before; adb logcat -c
-  $HOOK >/dev/null; sleep 35; shot menu-1-translated
+  $HOOK >/dev/null; sleep 30; shot menu-1a; sleep 30; shot menu-1-translated
   adb logcat -d -s GL:V > "$OUT/logcat-menu.txt"; adb shell wm size reset; adb shell wm density reset
   echo "MENU ONLY DONE"; exit 0
 fi
