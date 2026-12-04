@@ -35,6 +35,7 @@ class TestScreenActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         anim = intent.getBooleanExtra("anim", false)
+        if (intent.getBooleanExtra("notif", false)) { setContentView(notifScreen()); return }
         if (intent.getBooleanExtra("vn", false)) { setContentView(visualNovel()); return }
         val root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(20, 20, 30)) }
         tv = TextView(this).apply {
@@ -45,6 +46,26 @@ class TestScreenActivity : Activity() {
         root.addView(tv, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { setMargins(40, 0, 40, 0) })
         setContentView(root)
         if (anim) h.postDelayed(tick, 2000)
+    }
+
+    /** Store-shot scene: a phone screen with Japanese notification cards (mock, drawn here; real system shade covers app overlays). */
+    private fun notifScreen(): FrameLayout {
+        val root = FrameLayout(this)
+        root.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(30, 40, 90), Color.rgb(120, 60, 130)))
+        val col = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        val cards = listOf(
+            "ゲーム通知" to "アラームとリマインダーの設定が許可されていないため、通知が通常よりも遅れて届くことがあります。",
+            "イベント開催中" to "新しいイベントが始まりました。ログインして限定報酬を受け取ろう！",
+            "フレンド申請" to "さくらさんがあなたにフレンド申請を送りました。")
+        for ((t, b) in cards) {
+            val card = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(48, 36, 48, 40)
+                background = GradientDrawable().apply { setColor(Color.rgb(245, 245, 250)); cornerRadius = 48f } }
+            card.addView(TextView(this).apply { text = t; textSize = 20f; setTextColor(Color.rgb(20, 20, 30)); setTypeface(typeface, android.graphics.Typeface.BOLD) })
+            card.addView(TextView(this).apply { text = b; textSize = 17f; setTextColor(Color.rgb(70, 70, 85)); setPadding(0, 16, 0, 0) })
+            col.addView(card, android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 36) })
+        }
+        root.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { setMargins(40, 360, 40, 0) })
+        return root
     }
 
     /** Visual-novel style scene: sky gradient, character silhouette, name tag, bottom dialogue box. */
