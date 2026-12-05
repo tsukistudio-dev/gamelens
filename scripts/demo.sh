@@ -13,7 +13,7 @@ adb shell am start -n $PKG/.MainActivity; sleep 5; adb shell am force-stop $PKG;
 UID_APP=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
 adb shell "cat > /data/data/$PKG/shared_prefs/gamelens.xml" <<'XML'
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map><string name="src">ja</string><string name="tgt">en</string><boolean name="auto" value="true" /></map>
+<map><string name="src">ja</string><string name="tgt">en</string><boolean name="auto" value="false" /></map>
 XML
 adb shell "chown $UID_APP:$UID_APP /data/data/$PKG/shared_prefs/gamelens.xml; chmod 660 /data/data/$PKG/shared_prefs/gamelens.xml; restorecon -R /data/data/$PKG/shared_prefs"
 adb shell setprop persist.sys.locale en-US
@@ -48,7 +48,7 @@ adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 26 /sdca
 REC=$!
 sleep 2
 adb shell input tap 75 475
-sleep 14
+sleep 20
 wait $REC
 adb pull /sdcard/demo.mp4 "$OUT/demo-page-raw.mp4" >/dev/null 2>&1
 shot d-page-final
