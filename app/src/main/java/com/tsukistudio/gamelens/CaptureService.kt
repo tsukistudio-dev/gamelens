@@ -237,6 +237,7 @@ class CaptureService : Service() {
             clearJob?.cancel(); if (keepMs > 0) clearJob = scope.launch { delay(keepMs); ov.setStatus(null) }
         }
         val toast = { id: Int -> say(getString(id)); if (!quiet) Toast.makeText(this, id, Toast.LENGTH_SHORT).show() }
+        var keep = false; var frame: Bitmap? = null
         try {
             // Hide-and-capture so OCR never reads our own layers.
             bubble?.visibility = View.INVISIBLE; ov.visibility = View.INVISIBLE
@@ -246,9 +247,9 @@ class CaptureService : Service() {
             Log.i("GL", "grab: ${bmp?.width}x${bmp?.height} in ${SystemClock.elapsedRealtime() - t0} ms")
             bubble?.visibility = View.VISIBLE; ov.visibility = View.VISIBLE
             if (bmp == null) { toast(R.string.capture_failed); return false }
-            if (isBlank(bmp).also { Log.i("GL", "blank=$it") }) { bmp.recycle(); toast(R.string.capture_blank); return false }
+            frame = bmp  // the overlay keeps this frame as the backdrop for the panels
+            if (isBlank(bmp).also { Log.i("GL", "blank=$it") }) { toast(R.string.capture_blank); return false }
             val blocks = withContext(Dispatchers.Default) { ocr.recognize(bmp, prefs.source) }
-            bmp.recycle()
             Log.i("GL", "ocr: source=${prefs.source} script=${ocr.lastScript} blocks=${blocks?.size}")
             if (blocks == null) { toast(R.string.ocr_unsupported); return false }
             if (blocks.isEmpty()) {
@@ -285,7 +286,7 @@ class CaptureService : Service() {
             }
             Log.i("GL", (if (quiet) "auto: translated " else "translated ") + items.size + ": " + items.joinToString(" | ") { it.text.take(40) })
             lastSig = sig
-            ov.setStatus(null); ov.setItems(items)
+            ov.setStatus(null); ov.setItems(items, bmp); keep = true
             return true
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
@@ -293,6 +294,7 @@ class CaptureService : Service() {
             val m = getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)); say(m, 8000, force = true); Toast.makeText(this, m, Toast.LENGTH_LONG).show()
             return false
         } finally {
+            if (!keep) frame?.recycle()
             bubble?.visibility = View.VISIBLE; overlay?.visibility = View.VISIBLE
         }
     }
