@@ -6,6 +6,7 @@ ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT" || exit 1
 adb root >/dev/null 2>&1; sleep 3
 adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure immersive_mode_confirmations confirmed   # no "Viewing full screen" hint in the capture
 dismiss_anr() { adb shell dumpsys window windows 2>/dev/null | grep -q "Application Not Responding" && adb shell input tap 210 1104; local xy; xy=$(find_tap "^Wait$") && adb shell input tap $xy; return 0; }
 
 # 1. 0.2.3, built for this emulator's ABI.
@@ -71,11 +72,12 @@ tap "Start now|Next"; sleep 3
 # 5. Launch the game. It is landscape, and Ren'Py unpacks its assets on first run.
 adb shell monkey -p $GAMEPKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 30; shot g-1-launch
-tap "Got it" ; sleep 2                       # the emulator's "Viewing full screen" hint
+tap "Got it" ; sleep 2                       # the emulator's "Viewing full screen" hint, if it still shows
 shot g-2-menu
-# Ren'Py draws its own menu, so uiautomator cannot see the buttons: スタート sits bottom-left.
-adb shell input tap 390 919; sleep 15; shot g-3-after-start
-adb shell input keyevent KEYCODE_ENTER; sleep 4; shot g-4-first-line
+# Ren'Py draws its own menu, so uiautomator cannot see the buttons. Measured on a 1920x1080 frame:
+# スタート is at (555, 947), ロード at (810, 947).
+adb shell input tap 555 947; sleep 8; shot g-3-after-start
+sleep 8; shot g-4-first-line
 
 # 6. Record real dialogue while GameLens translates it. OCR takes about 8 s per pass on this emulator,
 #    so advance slowly enough for a translation to land, and keep a screenshot every 5 s for evidence.
@@ -85,7 +87,7 @@ SEQ=$!
 adb shell screenrecord --bit-rate 8000000 --time-limit 150 /sdcard/game.mp4 &
 REC=$!
 sleep 2
-for i in $(seq 1 9); do adb shell input keyevent KEYCODE_ENTER; sleep 14; done
+for i in $(seq 1 9); do adb shell input keyevent KEYCODE_ENTER; sleep 1; adb shell input tap 1750 150; sleep 13; done
 wait $REC
 kill $SEQ 2>/dev/null
 adb pull /sdcard/game.mp4 "$OUT/game-raw.mp4" >/dev/null 2>&1
