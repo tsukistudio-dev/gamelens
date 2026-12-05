@@ -227,8 +227,11 @@ class CaptureService : Service() {
     private suspend fun translateNowLocked(quiet: Boolean, changed: Boolean = false): Boolean {
         val ov = overlay ?: return false; val cap = capturer ?: return false
         var clearJob: Job? = null
-        fun say(msg: String, keepMs: Long = 4000) {
-            Log.i("GL", "status: $msg"); ov.setStatus(msg)
+        fun say(msg: String, keepMs: Long = 4000, force: Boolean = false) {
+            Log.i("GL", "status: $msg")
+            // In auto mode the user did not ask for anything: no status pill on every silent re-capture.
+            if (quiet && !force) return
+            ov.setStatus(msg)
             clearJob?.cancel(); if (keepMs > 0) clearJob = scope.launch { delay(keepMs); ov.setStatus(null) }
         }
         val toast = { id: Int -> say(getString(id)); if (!quiet) Toast.makeText(this, id, Toast.LENGTH_SHORT).show() }
@@ -285,7 +288,7 @@ class CaptureService : Service() {
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             Log.e("GL", "translate failed", e)
-            val m = getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)); say(m, 8000); Toast.makeText(this, m, Toast.LENGTH_LONG).show()
+            val m = getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)); say(m, 8000, force = true); Toast.makeText(this, m, Toast.LENGTH_LONG).show()
             return false
         } finally {
             bubble?.visibility = View.VISIBLE; overlay?.visibility = View.VISIBLE
