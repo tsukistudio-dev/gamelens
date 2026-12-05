@@ -84,20 +84,18 @@ class CaptureService : Service() {
     }
 
     private fun addOverlayAndBubble() {
-        // Translation layer: its own window, not touchable and not focusable, and fully opaque so the
-        // Japanese under each box cannot show through. The 0.8 opacity cap only applies to windows that
-        // can take touches; this one never does, so taps go straight through to the game below.
+        // Translation layer: not touchable, not focusable, <=0.8 alpha so touches may pass (Android 12+ rule).
+        // A fully opaque window was tested: taps still pass, but Android still renders the layer at 0.8,
+        // so the boxes stay translucent either way. Keep 0.8, which is what the platform honours.
         val ov = OverlayView(this)
         val lp = WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT).apply {
-            alpha = 1f
+            alpha = 0.8f
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
         wm.addView(ov, lp); overlay = ov
-        // Diagnostic marker: proves which build is running and what the window alpha actually is.
-        Log.i("GL", "overlay window added: alpha=${lp.alpha} notTouchable=${(lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0} marker=opaque-boxes-1")
 
         val b = TextView(this).apply {
             text = "文A"; setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER
@@ -230,7 +228,6 @@ class CaptureService : Service() {
 
     private suspend fun translateNowLocked(quiet: Boolean, changed: Boolean = false): Boolean {
         val ov = overlay ?: return false; val cap = capturer ?: return false
-        Log.i("GL", "overlay alpha=${(ov.layoutParams as? WindowManager.LayoutParams)?.alpha} marker=diag-red")
         var clearJob: Job? = null
         fun say(msg: String, keepMs: Long = 4000, force: Boolean = false) {
             Log.i("GL", "status: $msg")
