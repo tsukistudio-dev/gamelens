@@ -96,6 +96,8 @@ class CaptureService : Service() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
         wm.addView(ov, lp); overlay = ov
+        // Diagnostic marker: proves which build is running and what the window alpha actually is.
+        Log.i("GL", "overlay window added: alpha=${lp.alpha} notTouchable=${(lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0} marker=opaque-boxes-1")
 
         val b = TextView(this).apply {
             text = "文A"; setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER

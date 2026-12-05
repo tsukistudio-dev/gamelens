@@ -89,16 +89,18 @@ wait_translation 0 40; shot g-2-menu          # the title menu with the curated 
 # Ren'Py draws its own menu, so uiautomator cannot see the buttons. Measured on a 1920x1080 frame:
 # スタート is at (555, 947), ロード at (810, 947).
 adb shell input tap 555 947; sleep 8
+adb shell input keyevent KEYCODE_ENTER; sleep 3    # accept the default protagonist name if it is asked
+adb shell input keyevent KEYCODE_ENTER; sleep 2
 wait_translation "$(tr_count)" 40; shot g-3-first-line
 
-# 5b. Tap-through check: with boxes on screen in their own opaque window, a tap must still reach the game.
+# 5b. Tap-through check, run while the game is in dialogue so a tap really advances the line.
 #     The tap lands in the dialogue box area, the worst case for the overlay blocking input.
 TB=$(tr_count)
 adb shell input tap 960 950
-if wait_translation "$TB" 40; then
-  echo "TAPTHROUGH OK: tap reached the game with boxes up"
+if wait_translation "$TB" 30; then
+  echo "TAPTHROUGH OK: a tap reached the game with the boxes up"
 else
-  echo "TAPTHROUGH BLOCKED: tap did not advance the game"
+  echo "TAPTHROUGH BLOCKED: the tap did not advance the line"
 fi
 
 # 6. Record. Advance only once the new English has landed, then hold a beat, so no line ever shows the
