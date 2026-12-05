@@ -1,4 +1,7 @@
 # Changelog
+## 0.4.3-test (2026-12-05) - APPROVED BASELINE
+Current tree with the 0.2.0 overlay renderer: opaque box exactly over each source box, text shrunk to fit. OCR now per line with an inverted second pass, a glossary for common UI labels, and a filter for noisy translations. The tester (the owner) installed it on his Honor 200 Pro and called it the best version so far. Build from this state; do not rebuild on another base. Pre-release asset only (tag v0.2.1-test), not a published release.
+
 ## 0.1.0-phase1 (2026-12-03)
 Initial functional core: capture service, bubble, OCR, offline translation, overlay, EN/AR UI.
 

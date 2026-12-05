@@ -14,3 +14,5 @@ Phase 2 in progress: auto mode (change detection + throttled re-translation) lan
 ## Environment
 JDK 17 (~/tools), Gradle 8.9, Android SDK 35 (~/android-sdk), 2 GB RAM / 1 CPU, no device, no emulator.
 Build: `JAVA_HOME=~/tools/jdk-17* gradle --no-daemon :app:assembleDebug` (~1-4 min).
+
+**Approved baseline: 0.4.3-test (versionCode 12, commit 3196216).** Owner-approved on his phone on 2026-12-05. Further translation work starts from here.
