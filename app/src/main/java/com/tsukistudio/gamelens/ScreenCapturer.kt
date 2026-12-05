@@ -69,29 +69,12 @@ class ScreenCapturer(private val ctx: Context, private val projection: MediaProj
         synchronized(lock) {
             val img = latest ?: return null
             val p = img.planes[0]
-            // copyPixelsFromBuffer advances the buffer's position, and the same image is re-read
-            // whenever the screen is static (no new frame), so never touch p.buffer directly:
-            // duplicate it and rewind, otherwise the second grab throws "Buffer not large enough".
-            val src = p.buffer.duplicate().apply { rewind() }
             val rowPx = p.rowStride / p.pixelStride
-            return try {
-                if (rowPx == img.width && src.remaining() >= img.width * img.height * 4) {
-                    Bitmap.createBitmap(img.width, img.height, Bitmap.Config.ARGB_8888)
-                        .also { it.copyPixelsFromBuffer(src) }
-                } else {
-                    // Row-padded (or short) plane: copy row by row into a tight buffer.
-                    val rowBytes = img.width * 4
-                    val out = ByteArray(rowBytes * img.height)
-                    for (y in 0 until img.height) {
-                        src.position(y * p.rowStride)
-                        src.get(out, y * rowBytes, rowBytes)
-                    }
-                    Bitmap.createBitmap(img.width, img.height, Bitmap.Config.ARGB_8888)
-                        .also { it.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(out)) }
-                }
-            } catch (e: Exception) {
-                null
-            }
+            val full = Bitmap.createBitmap(rowPx, img.height, Bitmap.Config.ARGB_8888)
+            full.copyPixelsFromBuffer(p.buffer)
+            if (rowPx == img.width) return full
+            val cropped = Bitmap.createBitmap(full, 0, 0, img.width, img.height)
+            full.recycle(); return cropped
         }
     }
 

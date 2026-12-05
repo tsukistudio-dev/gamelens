@@ -16,3 +16,5 @@ JDK 17 (~/tools), Gradle 8.9, Android SDK 35 (~/android-sdk), 2 GB RAM / 1 CPU, 
 Build: `JAVA_HOME=~/tools/jdk-17* gradle --no-daemon :app:assembleDebug` (~1-4 min).
 
 **Approved baseline: 0.4.3-test (versionCode 12, commit 3196216).** Owner-approved on his phone on 2026-12-05. Further translation work starts from here.
+
+**Shipping baseline: v0.2.0 (c902202), owner-approved 2026-12-05.** 0.4.3-test work is on branch approved-0.4.3-test.

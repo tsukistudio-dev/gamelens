@@ -40,8 +40,6 @@ class CaptureService : Service() {
     private var autoJob: Job? = null
     private val transMutex = Mutex()
     @Volatile private var lastSig = ""
-    @Volatile private var autoWindowStart = 0L   // free tier: 10 min of Auto per window, tap resumes
-    @Volatile private var autoPausedNotified = false
     private val ocr = MultiScriptOcr()
     private val tr = Translator2()
 
@@ -64,7 +62,6 @@ class CaptureService : Service() {
         running = true
         instance = this
         Log.i("GL", "service started, capture active")
-        autoWindowStart = SystemClock.elapsedRealtime()
         startAutoLoop()
         return START_NOT_STICKY
     }
@@ -104,52 +101,21 @@ class CaptureService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = prefs.bubbleX; y = prefs.bubbleY }
         b.setOnTouchListener(object : View.OnTouchListener {
-            var sx = 0f; var sy = 0f; var ox = 0; var oy = 0; var moved = false; var longFired = false
-            val lpHandler = android.os.Handler(android.os.Looper.getMainLooper())
-            val lpRun = Runnable { if (!moved) { longFired = true; showRegionPicker() } }
+            var sx = 0f; var sy = 0f; var ox = 0; var oy = 0; var moved = false
             override fun onTouch(v: View, e: MotionEvent): Boolean {
                 when (e.action) {
-                    MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; ox = blp.x; oy = blp.y; moved = false; longFired = false
-                        lpHandler.postDelayed(lpRun, 700) }
+                    MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; ox = blp.x; oy = blp.y; moved = false }
                     MotionEvent.ACTION_MOVE -> {
                         val dx = (e.rawX - sx).toInt(); val dy = (e.rawY - sy).toInt()
-                        if (Math.abs(dx) + Math.abs(dy) > 12) { moved = true; lpHandler.removeCallbacks(lpRun) }
+                        if (Math.abs(dx) + Math.abs(dy) > 12) moved = true
                         if (moved) { blp.x = ox + dx; blp.y = oy + dy; wm.updateViewLayout(b, blp) }
                     }
-                    MotionEvent.ACTION_UP -> { lpHandler.removeCallbacks(lpRun); if (moved) snapToEdge(blp) else if (!longFired) onBubbleTap() }
-                    MotionEvent.ACTION_CANCEL -> lpHandler.removeCallbacks(lpRun)
+                    MotionEvent.ACTION_UP -> if (moved) snapToEdge(blp) else onBubbleTap()
                 }
                 return true
             }
         })
         wm.addView(b, blp); bubble = b; bubbleLp = blp
-    }
-
-    private var picker: RegionPicker? = null
-    /** Long-press the bubble: drag a rectangle to translate only that area (tiny drag = back to full screen). */
-    private fun showRegionPicker() {
-        if (picker != null) return
-        overlay?.clear(); lastSig = ""
-        val pk = RegionPicker(this, getString(R.string.region_hint)) { r ->
-            picker?.let { runCatching { wm.removeView(it) } }; picker = null
-            prefs.regionStr = if (r == null) "" else "${r.left},${r.top},${r.right},${r.bottom}"
-            Log.i("GL", "region: " + (r?.toShortString() ?: "full screen"))
-            overlay?.setStatus(getString(if (r == null) R.string.region_cleared else R.string.region_set)); 
-            scope.launch { delay(2500); overlay?.setStatus(null) }
-            autoWindowStart = SystemClock.elapsedRealtime(); autoPausedNotified = false
-        }
-        val lp = WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT)
-        wm.addView(pk, lp); picker = pk
-    }
-
-    /** Crops [b] to the saved region; returns the crop and its (left, top) offset. Caller recycles [b] if a new bitmap is returned. */
-    private fun cropToRegion(b: Bitmap): Triple<Bitmap, Int, Int> {
-        val r = prefs.region ?: return Triple(b, 0, 0)
-        val l = r.left.coerceIn(0, b.width - 1); val t = r.top.coerceIn(0, b.height - 1)
-        val w = (r.right.coerceAtMost(b.width) - l).coerceAtLeast(1); val h = (r.bottom.coerceAtMost(b.height) - t).coerceAtLeast(1)
-        return Triple(Bitmap.createBitmap(b, l, t, w, h), l, t)
     }
 
     private fun snapToEdge(lp: WindowManager.LayoutParams) {
@@ -162,14 +128,11 @@ class CaptureService : Service() {
 
     /** Debug/test hook: same path as a bubble tap. */
     fun testCapture() { if (running) onBubbleTap() }
-    /** Debug/test hook: drop whatever the overlay currently shows. */
-    fun testClear() { job?.cancel(); overlay?.clear(); lastSig = "" }
 
     private fun onBubbleTap() {
         val ov = overlay ?: return
         if (ov.hasItems && !prefs.autoMode) { job?.cancel(); ov.clear(); lastSig = ""; return }   // manual mode: tap again = dismiss
         if (ov.hasItems) { ov.clear(); lastSig = "" }                                            // auto mode: tap = refresh now
-        autoWindowStart = SystemClock.elapsedRealtime(); autoPausedNotified = false              // tap also resumes a paused free window
         job?.cancel()
         job = scope.launch { translateNow(quiet = false) }
     }
@@ -185,19 +148,10 @@ class CaptureService : Service() {
                 delay(1500)
                 if (!prefs.autoMode) { prev = null; continue }
                 val cap = capturer ?: continue
-                if (!License.isPro(prefs) && SystemClock.elapsedRealtime() - autoWindowStart > 10 * 60_000L) {
-                    if (!autoPausedNotified) {
-                        autoPausedNotified = true
-                        Log.i("GL", "auto: free 10-minute limit reached, paused")
-                        overlay?.setStatus(getString(R.string.auto_paused_free))
-                    }
-                    continue
-                }
                 try {
                     val t0 = SystemClock.elapsedRealtime()
                     val bmp = withContext(Dispatchers.Default) { cap.grab(after = t0) } ?: continue
-                    val (cropped, _, _) = cropToRegion(bmp)
-                    val small = smallFrame(cropped); if (cropped !== bmp) cropped.recycle(); bmp.recycle()
+                    val small = smallFrame(bmp); bmp.recycle()
                     val changed = changedEnough(prev, small)
                     prev = small
                     val now = SystemClock.elapsedRealtime()
@@ -255,7 +209,6 @@ class CaptureService : Service() {
             clearJob?.cancel(); if (keepMs > 0) clearJob = scope.launch { delay(keepMs); ov.setStatus(null) }
         }
         val toast = { id: Int -> say(getString(id)); if (!quiet) Toast.makeText(this, id, Toast.LENGTH_SHORT).show() }
-        var keep = false; var frame: Bitmap? = null
         try {
             // Hide-and-capture so OCR never reads our own layers.
             bubble?.visibility = View.INVISIBLE; ov.visibility = View.INVISIBLE
@@ -265,15 +218,12 @@ class CaptureService : Service() {
             Log.i("GL", "grab: ${bmp?.width}x${bmp?.height} in ${SystemClock.elapsedRealtime() - t0} ms")
             bubble?.visibility = View.VISIBLE; ov.visibility = View.VISIBLE
             if (bmp == null) { toast(R.string.capture_failed); return }
-            frame = bmp
             if (isBlank(bmp).also { Log.i("GL", "blank=$it") }) { bmp.recycle(); toast(R.string.capture_blank); return }
-            val (crop, ox, oy) = cropToRegion(bmp)
-            val blocks = withContext(Dispatchers.Default) { ocr.recognize(crop, prefs.source) }
-            blocks?.forEach { it.box.offset(ox, oy) }
-            if (crop !== bmp) crop.recycle()
+            val blocks = withContext(Dispatchers.Default) { ocr.recognize(bmp, prefs.source) }
+            bmp.recycle()
             Log.i("GL", "ocr: source=${prefs.source} script=${ocr.lastScript} blocks=${blocks?.size}")
-            if (blocks == null) { bmp.recycle(); toast(R.string.ocr_unsupported); return }
-            if (blocks.isEmpty()) { bmp.recycle(); if (quiet) { Log.i("GL", "auto: no text"); return }; toast(R.string.no_text); return }
+            if (blocks == null) { toast(R.string.ocr_unsupported); return }
+            if (blocks.isEmpty()) { if (quiet) { Log.i("GL", "auto: no text"); return }; toast(R.string.no_text); return }
             val sig = blocks.joinToString("|") { it.text }
             if (quiet && sig == lastSig && ov.hasItems) { Log.i("GL", "auto: text unchanged, skipping"); return }
             say(getString(R.string.translating), 0)
@@ -296,17 +246,16 @@ class CaptureService : Service() {
             say(getString(R.string.translating), 0)
             Log.i("GL", "ensureModels done")
             val items = withContext(Dispatchers.Default) {
-                blocks.mapNotNull { b -> val t = tr.translate(src, tgt, b.text); if (Geometry.plausibleTranslation(b.text, t)) OverlayItem(b.box, t) else { Log.i("GL", "dropped noisy translation: " + b.text.take(30) + " -> " + t.take(40)); null } }
+                blocks.map { OverlayItem(it.box, tr.translate(src, tgt, it.text)) }
             }
             Log.i("GL", (if (quiet) "auto: translated " else "translated ") + items.size + ": " + items.joinToString(" | ") { it.text.take(40) })
             lastSig = sig
-            ov.setStatus(null); ov.setItems(items, bmp); keep = true
+            ov.setStatus(null); ov.setItems(items)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             Log.e("GL", "translate failed", e)
             val m = getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)); say(m, 8000); Toast.makeText(this, m, Toast.LENGTH_LONG).show()
         } finally {
-            if (!keep) frame?.recycle()
             bubble?.visibility = View.VISIBLE; overlay?.visibility = View.VISIBLE
         }
     }
@@ -325,7 +274,6 @@ class CaptureService : Service() {
         job?.cancel()
         runCatching { overlay?.let { wm.removeView(it) } }; overlay = null
         runCatching { bubble?.let { wm.removeView(it) } }; bubble = null
-        runCatching { picker?.let { wm.removeView(it) } }; picker = null
         capturer?.release(); capturer = null
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }

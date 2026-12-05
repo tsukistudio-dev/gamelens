@@ -29,19 +29,5 @@
     <string name="lang_unsupported">اللغة المكتشفة "%1$s" غير مدعومة للترجمة.</string>
     <string name="error_generic">خطأ: %1$s</string>
     <string name="auto_mode">ترجمة تلقائية عند تغيّر الشاشة</string>
-    <string name="pro_title">جيم لينز برو</string>
-    <string name="pro_free">المجاني: الوضع التلقائي يتوقف بعد 10 دقائق في الجلسة (دوس على الفقاعة للاستئناف). الترجمة اليدوية مجانية دائماً.</string>
-    <string name="pro_active">برو مفعّل - وضع تلقائي بلا حدود. شكراً لك!</string>
-    <string name="license_key">مفتاح الترخيص</string>
-    <string name="activate">تفعيل</string>
-    <string name="license_ok">تم التفعيل! برو اتفتح.</string>
-    <string name="license_invalid">المفتاح ده مش شغال. اتأكد منه وجرب تاني.</string>
-    <string name="license_network">مفيش اتصال - مقدرناش نتحقق. جرب وانت متصل.</string>
-    <string name="license_noproduct">تفعيل الترخيص مش متاح في النسخة دي لسه.</string>
-    <string name="support_kofi">ادعم تسوكي ستوديو على Ko-fi</string>
-    <string name="auto_paused_free">التلقائي متوقف (حد المجاني: 10 دقائق). دوس على الفقاعة للاستئناف.</string>
-    <string name="region_hint">اسحب لاختيار المنطقة المراد ترجمتها (سحبة صغيرة = الشاشة كلها)</string>
-    <string name="region_set">الترجمة للمنطقة المحددة فقط. اضغط مطولاً على الفقاعة للتغيير.</string>
-    <string name="region_cleared">الترجمة للشاشة كلها.</string>
     <string name="models_first_time">جارٍ تنزيل نماذج اللغة (أول مرة فقط، قد يستغرق دقيقة)...</string>
 </resources>

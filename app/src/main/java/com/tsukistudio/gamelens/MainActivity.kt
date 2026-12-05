@@ -63,34 +63,6 @@ class MainActivity : ComponentActivity() {
                 Text(stringResource(R.string.auto_mode), Modifier.weight(1f))
                 Switch(auto, { auto = it; prefs.autoMode = it })
             }
-            HorizontalDivider()
-            Text(stringResource(R.string.pro_title), style = MaterialTheme.typography.titleSmall)
-            var isPro by remember { mutableStateOf(License.isPro(prefs)) }
-            var key by remember { mutableStateOf(prefs.proKey) }
-            var proMsg by remember { mutableStateOf<Int?>(null) }
-            Text(stringResource(if (isPro) R.string.pro_active else R.string.pro_free), style = MaterialTheme.typography.bodySmall)
-            if (!isPro) {
-                OutlinedTextField(key, { key = it }, label = { Text(stringResource(R.string.license_key)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Button(onClick = {
-                    proMsg = null
-                    scope.launch {
-                        val r = License.activate(prefs, key)
-                        isPro = License.isPro(prefs)
-                        proMsg = when (r) {
-                            License.ActivateResult.OK -> R.string.license_ok
-                            License.ActivateResult.INVALID -> R.string.license_invalid
-                            License.ActivateResult.NO_PRODUCT -> R.string.license_noproduct
-                            License.ActivateResult.NETWORK -> R.string.license_network
-                        }
-                    }
-                }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.activate)) }
-                proMsg?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
-            }
-            if (BuildConfig.KOFI_URL.isNotEmpty()) {
-                TextButton(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.KOFI_URL))) }) {
-                    Text(stringResource(R.string.support_kofi))
-                }
-            }
             Button(onClick = {
                 status = getString(R.string.models_downloading)
                 scope.launch {

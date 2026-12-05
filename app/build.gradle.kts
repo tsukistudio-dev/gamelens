@@ -5,8 +5,6 @@ plugins {
 }
 import java.util.Properties
 val signProps = Properties().apply { val f = file(System.getProperty("user.home") + "/keys/signing.properties"); if (f.exists()) f.inputStream().use { load(it) } }
-val proProps = Properties().apply { val f = rootProject.file("pro.properties"); if (f.exists()) f.inputStream().use { load(it) } }
-fun proFlag(k: String) = proProps.getProperty(k, "")
 android {
     namespace = "com.tsukistudio.gamelens"
     compileSdk = 35
@@ -14,11 +12,8 @@ android {
         applicationId = "com.tsukistudio.gamelens"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.4.3-test"
-        buildConfigField("boolean", "PRO_UNLOCKED", if (proFlag("unlocked") == "true") "true" else "false")
-        buildConfigField("String", "GUMROAD_PRODUCT_ID", "\"" + proFlag("gumroad_product_id") + "\"")
-        buildConfigField("String", "KOFI_URL", "\"" + proFlag("kofi_url") + "\"")
+        versionCode = 5
+        versionName = "0.2.0"
         ndk { abiFilters += (project.findProperty("abis") as String? ?: "arm64-v8a").split(",") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -36,7 +31,7 @@ android {
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true; buildConfig = true }
+    buildFeatures { compose = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 dependencies {

@@ -1,4 +1,7 @@
 # Changelog
+## Shipping baseline reset to 0.2.0 (2026-12-05)
+Owner decision after testing on his Honor 200 Pro: the public v0.2.0 build "works great", so the code under app/ and scripts/ on main is the v0.2.0 tree (commit c902202). Pro (license key, free-tier limit, Ko-fi link), region capture, the 0.4.1 overlay rewrite and the OCR changes are not in this tree. All of it is kept in history: branch `approved-0.4.3-test` holds the 0.4.3-test state (the best test build with the 0.2.0 overlay on the current tree), `prepro-0.2.1-test` holds the first 0.2.0-based test build. Later additions go on top of this tree without touching the translation or overlay. Known gap in 0.2.0: the "Buffer not large enough" crash on static screens in auto mode (fixed in 91dd95f) is not in this tree; not changed on purpose.
+
 ## 0.4.3-test (2026-12-05) - APPROVED BASELINE
 Current tree with the 0.2.0 overlay renderer: opaque box exactly over each source box, text shrunk to fit. OCR now per line with an inverted second pass, a glossary for common UI labels, and a filter for noisy translations. The tester (the owner) installed it on his Honor 200 Pro and called it the best version so far. Build from this state; do not rebuild on another base. Pre-release asset only (tag v0.2.1-test), not a published release.
 
