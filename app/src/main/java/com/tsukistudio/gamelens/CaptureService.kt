@@ -84,13 +84,15 @@ class CaptureService : Service() {
     }
 
     private fun addOverlayAndBubble() {
-        // Translation layer: not touchable, not focusable, <=0.8 alpha so touches may pass (Android 12+ rule).
+        // Translation layer: its own window, not touchable and not focusable, and fully opaque so the
+        // Japanese under each box cannot show through. The 0.8 opacity cap only applies to windows that
+        // can take touches; this one never does, so taps go straight through to the game below.
         val ov = OverlayView(this)
         val lp = WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT).apply {
-            alpha = 0.8f
+            alpha = 1f
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
         wm.addView(ov, lp); overlay = ov

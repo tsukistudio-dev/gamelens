@@ -91,6 +91,16 @@ wait_translation 0 40; shot g-2-menu          # the title menu with the curated 
 adb shell input tap 555 947; sleep 8
 wait_translation "$(tr_count)" 40; shot g-3-first-line
 
+# 5b. Tap-through check: with boxes on screen in their own opaque window, a tap must still reach the game.
+#     The tap lands in the dialogue box area, the worst case for the overlay blocking input.
+TB=$(tr_count)
+adb shell input tap 960 950
+if wait_translation "$TB" 40; then
+  echo "TAPTHROUGH OK: tap reached the game with boxes up"
+else
+  echo "TAPTHROUGH BLOCKED: tap did not advance the game"
+fi
+
 # 6. Record. Advance only once the new English has landed, then hold a beat, so no line ever shows the
 #    previous translation on top of it. OCR takes about 8 s per pass on this emulator.
 adb logcat -c
