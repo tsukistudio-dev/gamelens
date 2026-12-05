@@ -22,36 +22,40 @@ adb shell wm size 1080x1920; adb shell wm density 420; sleep 2
 adb shell settings put global sysui_demo_allowed 1
 for c in "enter" "clock -e hhmm 1200" "battery -e level 100 -e plugged false" "network -e wifi show -e level 4" "network -e mobile show -e datatype none -e level 4" "notifications -e visible false"; do
   adb shell am broadcast -a com.android.systemui.demo -e command $c >/dev/null 2>&1; done
-# 4. Real Japanese content: official Wikipedia app, Japanese article about a game.
-curl -sL -o /tmp/wp.apk https://github.com/wikimedia/apps-android-wikipedia/releases/download/latest/app-alpha-universal-release.apk
-adb install -r /tmp/wp.apk 2>&1 | tail -1
-URL="https://ja.wikipedia.org/wiki/%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88!_Re:Dive"
-adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha >/dev/null 2>&1; sleep 20; shot d-0-launch
-tap "^Skip$|Skip"; sleep 3
-adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha >/dev/null 2>&1; sleep 20; tap "Got it"; sleep 1; shot d-1-article
-# 5. Start GameLens from its own screen (real consent dialog), then go back to the article.
+# 4. Chrome with the first-run screens switched off (real browser, real Japanese websites).
+adb shell 'echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line; chmod 755 /data/local/tmp/chrome-command-line'
+adb shell am force-stop com.android.chrome
+view() { adb shell am start -a android.intent.action.VIEW -d "$1" com.android.chrome >/dev/null 2>&1; }
+view "https://ja.wikipedia.org/wiki/%E3%83%A1%E3%82%A4%E3%83%B3%E3%83%9A%E3%83%BC%E3%82%B8"; sleep 15
+tap "No thanks|No Thanks"; sleep 2; shot d-0-chrome
+# 5. Start GameLens from its own screen (real consent dialog), models first.
 adb shell input keyevent KEYCODE_HOME; sleep 2
-adb shell am start -n $PKG/.MainActivity; sleep 6; shot d-g0-gamelens-main
-adb logcat -d -t 80 AndroidRuntime:E ActivityTaskManager:I *:S > "$OUT/logcat-start.txt"
-tap "Download language models"; sleep 45; shot d-g1-models
-adb shell input swipe 540 1500 540 400 400; sleep 1; shot d-g1b-scrolled
+adb shell am start -n $PKG/.MainActivity; sleep 6
+tap "Download language models"; sleep 45
+adb shell input swipe 540 1500 540 400 400; sleep 1
 tap "Start translation"; sleep 3; shot d-g2-after-start
 tap "Start now|Allow|Share screen|Next"; sleep 2
 tap "Start now|Next"; sleep 3
-adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha >/dev/null 2>&1
+view "https://ja.wikipedia.org/wiki/%E3%83%A1%E3%82%A4%E3%83%B3%E3%83%9A%E3%83%BC%E3%82%B8"; sleep 40; shot d-1-warm
+# 6. Capture 1: short lines (a Japanese portal front page). Real screenrecord, tap on the real bubble.
 adb logcat -c
-sleep 60; shot d-2-warm      # first run downloads the ja and en models; wait it out
-adb logcat -d -s GL:V > "$OUT/logcat-warm.txt"
-# 6. The clip: scroll to fresh text, tap the bubble, English appears. 1080x1920, real screenrecord, no touches overlay.
-adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 25 /sdcard/demo.mp4 &
+adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 28 /sdcard/demo.mp4 &
 REC=$!
-sleep 3
-adb shell input swipe 540 1500 540 800 500; sleep 2
-adb shell input tap 60 360      # the bubble sits at the left edge
-sleep 16
+sleep 2
+view "https://www.yahoo.co.jp/"; sleep 9
+adb shell uiautomator dump /sdcard/ui-short.xml >/dev/null 2>&1; adb pull /sdcard/ui-short.xml "$OUT/ui-short.xml" >/dev/null 2>&1
+shot d-short-before-tap
+adb shell input tap 54 336
+sleep 14
 wait $REC
-adb pull /sdcard/demo.mp4 "$OUT/demo-raw.mp4" >/dev/null 2>&1
-shot d-3-final
-adb logcat -d -s GL:V > "$OUT/logcat-demo.txt"
+adb pull /sdcard/demo.mp4 "$OUT/demo-short-raw.mp4" >/dev/null 2>&1
+shot d-short-final
+adb logcat -d -s GL:V > "$OUT/logcat-short.txt"
+# 7. Capture 2: one short paragraph.
+adb logcat -c
+view "https://ja.wikipedia.org/wiki/%E5%AF%BF%E5%8F%B8"; sleep 14
+adb shell uiautomator dump /sdcard/ui-para.xml >/dev/null 2>&1; adb pull /sdcard/ui-para.xml "$OUT/ui-para.xml" >/dev/null 2>&1
+shot d-para-before; sleep 40; shot d-para-final
+adb logcat -d -s GL:V > "$OUT/logcat-para.txt"
 adb shell wm size reset; adb shell wm density reset
 echo "DEMO DONE"
