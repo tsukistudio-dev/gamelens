@@ -14,8 +14,8 @@ android {
         applicationId = "com.tsukistudio.gamelens"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.0"
+        versionCode = 13
+        versionName = "0.2.2"
         buildConfigField("boolean", "PRO_UNLOCKED", if (proFlag("unlocked") == "true") "true" else "false")
         buildConfigField("String", "GUMROAD_PRODUCT_ID", "\"" + proFlag("gumroad_product_id") + "\"")
         buildConfigField("String", "KOFI_URL", "\"" + proFlag("kofi_url") + "\"")
