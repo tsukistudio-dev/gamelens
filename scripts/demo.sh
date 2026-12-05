@@ -28,10 +28,12 @@ adb install -r /tmp/wp.apk 2>&1 | tail -1
 URL="https://ja.wikipedia.org/wiki/%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88!_Re:Dive"
 adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha >/dev/null 2>&1; sleep 20; shot d-0-launch
 tap "^Skip$|Skip"; sleep 3
-adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha >/dev/null 2>&1; sleep 20; shot d-1-article
+adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha >/dev/null 2>&1; sleep 20; tap "Got it"; sleep 1; shot d-1-article
 # 5. Start GameLens from its own screen (real consent dialog), then go back to the article.
-adb shell am start -n $PKG/.MainActivity; sleep 5
-tap "Start translation"; sleep 3
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell am start -n $PKG/.MainActivity; sleep 6; shot d-g0-gamelens-main
+adb logcat -d -t 80 AndroidRuntime:E ActivityTaskManager:I *:S > "$OUT/logcat-start.txt"
+tap "Start translation"; sleep 3; shot d-g1-after-start
 tap "Start now|Allow|Share screen|Next"; sleep 2
 tap "Start now|Next"; sleep 3
 adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha >/dev/null 2>&1
