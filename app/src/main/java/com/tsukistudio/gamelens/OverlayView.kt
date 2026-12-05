@@ -12,7 +12,7 @@ data class OverlayItem(val box: Rect, val text: String)
 /** Non-interactive full-screen layer drawing translated text over the original boxes. */
 class OverlayView(ctx: Context) : View(ctx) {
     private var items: List<OverlayItem> = emptyList()
-    private val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(20, 20, 28) }  // opaque: this window has no alpha cap, so boxes are solid
+    private val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(120, 0, 0) }  // DIAGNOSTIC: dark red so the build and its opacity are measurable
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     fun setItems(list: List<OverlayItem>) { items = list; invalidate() }
     fun clear() = setItems(emptyList())

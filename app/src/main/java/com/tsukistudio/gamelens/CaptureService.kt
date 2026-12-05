@@ -230,6 +230,7 @@ class CaptureService : Service() {
 
     private suspend fun translateNowLocked(quiet: Boolean, changed: Boolean = false): Boolean {
         val ov = overlay ?: return false; val cap = capturer ?: return false
+        Log.i("GL", "overlay alpha=${(ov.layoutParams as? WindowManager.LayoutParams)?.alpha} marker=diag-red")
         var clearJob: Job? = null
         fun say(msg: String, keepMs: Long = 4000, force: Boolean = false) {
             Log.i("GL", "status: $msg")
