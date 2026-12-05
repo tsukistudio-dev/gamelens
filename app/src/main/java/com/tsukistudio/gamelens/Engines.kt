@@ -3,7 +3,9 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.util.LruCache
 import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
@@ -72,6 +74,13 @@ class Translator2 {
     private fun get(src: String, tgt: String) = translators.getOrPut("$src>$tgt") {
         Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(tgt).build())
     }
+
+    /** True only when both language models are already on the device, so we never announce a download that is not happening. */
+    suspend fun modelsReady(src: String, tgt: String): Boolean = try {
+        val m = RemoteModelManager.getInstance()
+        m.isModelDownloaded(TranslateRemoteModel.Builder(src).build()).await() &&
+            m.isModelDownloaded(TranslateRemoteModel.Builder(tgt).build()).await()
+    } catch (e: Exception) { false }
 
     suspend fun ensureModels(src: String, tgt: String, wifiOnly: Boolean = false) {
         val c = DownloadConditions.Builder().apply { if (wifiOnly) requireWifi() }.build()

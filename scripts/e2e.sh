@@ -20,6 +20,7 @@ PY
 dismiss_anr() { local xy; xy=$(find_tap "^Wait$") && adb shell input tap $xy; return 0; }
 tap() { local xy; for i in 1 2 3 4 5 6 7 8; do dismiss_anr; xy=$(find_tap "$1") && { adb shell input tap $xy; echo "tapped $1 at $xy"; return 0; }; sleep 2; done; echo "NOT FOUND: $1"; return 1; }
 
+if [ -f scripts/FIX_CHECK ]; then . scripts/verify023.sh; exit 0; fi
 if [ -f scripts/DEMO_ONLY ]; then . scripts/demo.sh; exit 0; fi
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
