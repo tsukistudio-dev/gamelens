@@ -51,6 +51,7 @@ class OverlayView(ctx: Context) : View(ctx) {
         val d = resources.displayMetrics.density
         val pad = (8 * d).toInt()
         val placed = ArrayList<Rect>()
+        val draws = ArrayList<Triple<Rect, Rect, StaticLayout>>()  // cover, text box, layout
         val size = (18f * resources.displayMetrics.scaledDensity).coerceAtLeast(16f)
         for (it in items.sortedBy { it.box.top }) {
             val src = Rect(it.box).apply { offset(-loc[0], -loc[1]) }
@@ -68,10 +69,16 @@ class OverlayView(ctx: Context) : View(ctx) {
             for (q in placed) if (l < q.right && l + pw > q.left && t < q.bottom + 4 && t + ph > q.top) t = q.bottom + 6
             t = t.coerceIn(0, (height - ph).coerceAtLeast(0))
             val r = Rect(l, t, l + pw, t + ph); placed.add(r)
-            val rf = RectF(r)
-            drawPanel(c, r, rf, loc)
-            c.save(); c.clipRect(rf)
-            c.translate(r.left + pad.toFloat(), r.top + ((ph - lay.height) / 2f).coerceAtLeast(0f))
+            // Also paint the source box the text was read from. When the panel has been grown or pushed
+            // aside, the original glyphs sit outside it and would otherwise stay visible; the captured
+            // frame cancels exactly those pixels, so covering them is what removes the ghost.
+            draws.add(Triple(Rect(r).apply { union(src) }, r, lay))
+        }
+        for (p in draws) drawPanel(c, p.first, RectF(p.first), loc)  // all backgrounds first
+        for (p in draws) {                                          // then every text, so no panel erases one
+            val box = p.second; val lay = p.third
+            c.save(); c.clipRect(RectF(box))
+            c.translate(box.left + pad.toFloat(), box.top + ((box.height() - lay.height) / 2f).coerceAtLeast(0f))
             lay.draw(c); c.restore()
         }
     }
