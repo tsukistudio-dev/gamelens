@@ -39,25 +39,25 @@ tap "Start translation"; sleep 3; shot d-g2-after-start
 tap "Start now|Allow|Share screen|Next"; sleep 2
 tap "Start now|Next"; sleep 3
 view "https://ja.wikipedia.org/wiki/%E3%83%A1%E3%82%A4%E3%83%B3%E3%83%9A%E3%83%BC%E3%82%B8"; sleep 40; shot d-1-warm
-# 6. Capture 1: short lines (a Japanese portal front page). Real screenrecord, tap on the real bubble.
-adb logcat -c
-adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 28 /sdcard/demo.mp4 &
-REC=$!
-sleep 2
-view "https://www.yahoo.co.jp/"; sleep 9
-adb shell uiautomator dump /sdcard/ui-short.xml >/dev/null 2>&1; adb pull /sdcard/ui-short.xml "$OUT/ui-short.xml" >/dev/null 2>&1
-shot d-short-before-tap
-adb shell input tap 54 336
-sleep 14
-wait $REC
-adb pull /sdcard/demo.mp4 "$OUT/demo-short-raw.mp4" >/dev/null 2>&1
-shot d-short-final
-adb logcat -d -s GL:V > "$OUT/logcat-short.txt"
-# 7. Capture 2: one short paragraph.
-adb logcat -c
-view "https://ja.wikipedia.org/wiki/%E5%AF%BF%E5%8F%B8"; sleep 14
-adb shell uiautomator dump /sdcard/ui-para.xml >/dev/null 2>&1; adb pull /sdcard/ui-para.xml "$OUT/ui-para.xml" >/dev/null 2>&1
-shot d-para-before; sleep 40; shot d-para-final
-adb logcat -d -s GL:V > "$OUT/logcat-para.txt"
+# 6. Captures: real Japanese sources, page loaded and checked first, then a real bubble tap (refresh now).
+capture() { # $1=url $2=tag $3=seconds to let the page load
+  adb logcat -c
+  adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 34 /sdcard/$2.mp4 &
+  REC=$!
+  sleep 1
+  view "$1"
+  sleep "$3"
+  shot "d-$2-loaded"
+  adb shell input tap 75 475
+  sleep 8
+  wait $REC
+  adb pull /sdcard/$2.mp4 "$OUT/demo-$2-raw.mp4" >/dev/null 2>&1
+  shot "d-$2-final"
+  adb logcat -d -s GL:V > "$OUT/logcat-$2.txt"
+}
+# short lines: Japanese news front page, large text (NHK News Web Easy)
+capture "https://www3.nhk.or.jp/news/easy/" news 26
+# short lines + one short paragraph (known good source)
+capture "https://ja.wikipedia.org/wiki/%E5%AF%BF%E5%8F%B8" sushi 20
 adb shell wm size reset; adb shell wm density reset
 echo "DEMO DONE"
