@@ -52,6 +52,7 @@ class CaptureService : Service() {
         if (intent?.action != ACTION_START) return START_NOT_STICKY
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = Prefs(this)
+        UiGlossary.load(this)
         startFg()
         val code = intent.getIntExtra(EXTRA_CODE, 0)
         @Suppress("DEPRECATION") val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
@@ -84,6 +85,8 @@ class CaptureService : Service() {
 
     private fun addOverlayAndBubble() {
         // Translation layer: not touchable, not focusable, <=0.8 alpha so touches may pass (Android 12+ rule).
+        // A fully opaque window was tested: taps still pass, but Android still renders the layer at 0.8,
+        // so the boxes stay translucent either way. Keep 0.8, which is what the platform honours.
         val ov = OverlayView(this)
         val lp = WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -164,14 +167,22 @@ class CaptureService : Service() {
                     val t0 = SystemClock.elapsedRealtime()
                     val bmp = withContext(Dispatchers.Default) { cap.grab(after = t0) } ?: continue
                     val small = smallFrame(bmp); bmp.recycle()
-                    val changed = changedEnough(prev, small)
+                    val ratio = changedRatio(prev, small)
+                    val changed = ratio > 0.015
+                    val bigChange = ratio > 0.50     // most of the screen replaced: a scene change or a new page
                     prev = small
                     val now = SystemClock.elapsedRealtime()
                     val periodic = now - lastHiddenCheck > 8000   // catch changes hiding under our overlay boxes
                     if ((changed || periodic) && now - lastOcrAt > 2500) {
                         lastOcrAt = now; lastHiddenCheck = now
-                        Log.i("GL", "auto: change detected, re-capturing")
-                        translateNow(quiet = true)
+                        Log.i("GL", "auto: change detected ($ratio), re-capturing")
+                        // Only a large change means the old boxes are certainly wrong (scene change, new page).
+                        // A scroll or a small change keeps them up while the new text is being read.
+                        if (bigChange) { overlay?.clear(); lastSig = "" }
+                        val translated = translateNow(quiet = true, changed = changed)
+                        // A changed screen that still reads as the old text means the page had not painted yet:
+                        // give it one short retry instead of leaving the old boxes over the new page.
+                        if (!translated && changed) { delay(500); translateNow(quiet = true, changed = true) }
                     }
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { Log.e("GL", "auto loop error", e); delay(2000) }
@@ -184,8 +195,9 @@ class CaptureService : Service() {
         val a = IntArray(64 * 36); s.getPixels(a, 0, 64, 0, 0, 64, 36); s.recycle(); return a
     }
 
-    private fun changedEnough(a: IntArray?, b: IntArray): Boolean {
-        if (a == null || a.size != b.size) return true
+    /** Fraction of the small frame that changed, 0.0 to 1.0. */
+    private fun changedRatio(a: IntArray?, b: IntArray): Double {
+        if (a == null || a.size != b.size) return 1.0
         var diff = 0
         for (i in a.indices) {
             val d = Math.abs((a[i] and 0xFF) - (b[i] and 0xFF)) +
@@ -193,7 +205,7 @@ class CaptureService : Service() {
                     Math.abs((a[i] shr 16 and 0xFF) - (b[i] shr 16 and 0xFF))
             if (d > 48) diff++
         }
-        return diff > a.size * 0.015
+        return diff.toDouble() / a.size
     }
 
     /** A frame that is almost all black usually means protected content (FLAG_SECURE) or no frame yet. */
@@ -209,18 +221,23 @@ class CaptureService : Service() {
         return n > 0 && dark == n
     }
 
-    private suspend fun translateNow(quiet: Boolean) {
-        transMutex.withLock { translateNowLocked(quiet) }
+    /** Returns true when this call produced new boxes, false when it skipped or failed. */
+    private suspend fun translateNow(quiet: Boolean, changed: Boolean = false): Boolean {
+        return transMutex.withLock { translateNowLocked(quiet, changed) }
     }
 
-    private suspend fun translateNowLocked(quiet: Boolean) {
-        val ov = overlay ?: return; val cap = capturer ?: return
+    private suspend fun translateNowLocked(quiet: Boolean, changed: Boolean = false): Boolean {
+        val ov = overlay ?: return false; val cap = capturer ?: return false
         var clearJob: Job? = null
-        fun say(msg: String, keepMs: Long = 4000) {
-            Log.i("GL", "status: $msg"); ov.setStatus(msg)
+        fun say(msg: String, keepMs: Long = 4000, force: Boolean = false) {
+            Log.i("GL", "status: $msg")
+            // In auto mode the user did not ask for anything: no status pill on every silent re-capture.
+            if (quiet && !force) return
+            ov.setStatus(msg)
             clearJob?.cancel(); if (keepMs > 0) clearJob = scope.launch { delay(keepMs); ov.setStatus(null) }
         }
         val toast = { id: Int -> say(getString(id)); if (!quiet) Toast.makeText(this, id, Toast.LENGTH_SHORT).show() }
+        var keep = false; var frame: Bitmap? = null
         try {
             // Hide-and-capture so OCR never reads our own layers.
             bubble?.visibility = View.INVISIBLE; ov.visibility = View.INVISIBLE
@@ -229,15 +246,18 @@ class CaptureService : Service() {
             val bmp = withContext(Dispatchers.Default) { cap.grab(after = t0) }
             Log.i("GL", "grab: ${bmp?.width}x${bmp?.height} in ${SystemClock.elapsedRealtime() - t0} ms")
             bubble?.visibility = View.VISIBLE; ov.visibility = View.VISIBLE
-            if (bmp == null) { toast(R.string.capture_failed); return }
-            if (isBlank(bmp).also { Log.i("GL", "blank=$it") }) { bmp.recycle(); toast(R.string.capture_blank); return }
+            if (bmp == null) { toast(R.string.capture_failed); return false }
+            frame = bmp  // the overlay keeps this frame as the backdrop for the panels
+            if (isBlank(bmp).also { Log.i("GL", "blank=$it") }) { toast(R.string.capture_blank); return false }
             val blocks = withContext(Dispatchers.Default) { ocr.recognize(bmp, prefs.source) }
-            bmp.recycle()
             Log.i("GL", "ocr: source=${prefs.source} script=${ocr.lastScript} blocks=${blocks?.size}")
-            if (blocks == null) { toast(R.string.ocr_unsupported); return }
-            if (blocks.isEmpty()) { if (quiet) { Log.i("GL", "auto: no text"); return }; toast(R.string.no_text); return }
+            if (blocks == null) { toast(R.string.ocr_unsupported); return false }
+            if (blocks.isEmpty()) {
+                if (quiet) { Log.i("GL", "auto: no text"); if (changed) { ov.clear(); lastSig = "" }; return false }
+                toast(R.string.no_text); return false
+            }
             val sig = blocks.joinToString("|") { it.text }
-            if (quiet && sig == lastSig && ov.hasItems) { Log.i("GL", "auto: text unchanged, skipping"); return }
+            if (quiet && sig == lastSig && ov.hasItems) { Log.i("GL", "auto: text unchanged, skipping"); return false }
             say(getString(R.string.translating), 0)
             val tgt = prefs.target
             var src = prefs.source
@@ -248,26 +268,33 @@ class CaptureService : Service() {
             }
             Log.i("GL", "src=$src tgt=$tgt")
             if (Languages.translatable.none { it.first == src }) {
-                say(getString(R.string.lang_unsupported, src), 6000); Toast.makeText(this, getString(R.string.lang_unsupported, src), Toast.LENGTH_LONG).show(); return
+                say(getString(R.string.lang_unsupported, src), 6000); Toast.makeText(this, getString(R.string.lang_unsupported, src), Toast.LENGTH_LONG).show(); return false
             }
             if (!quiet) Toast.makeText(this, "${blocks.size} · ${Languages.name(src)} → ${Languages.name(tgt)}", Toast.LENGTH_SHORT).show()
-            if (src == tgt) { if (!quiet) Toast.makeText(this, "Source = target (${Languages.name(src)})", Toast.LENGTH_SHORT).show(); return }
+            if (src == tgt) { if (!quiet) Toast.makeText(this, "Source = target (${Languages.name(src)})", Toast.LENGTH_SHORT).show(); return false }
             Log.i("GL", "ensureModels start")
-            say(getString(R.string.models_first_time), 0)
+            if (!tr.modelsReady(src, tgt)) say(getString(R.string.models_first_time), 0)
             tr.ensureModels(src, tgt)
             say(getString(R.string.translating), 0)
             Log.i("GL", "ensureModels done")
+            val useGlossary = src == "ja" && tgt == "en"
             val items = withContext(Dispatchers.Default) {
-                blocks.map { OverlayItem(it.box, tr.translate(src, tgt, it.text)) }
+                blocks.map { b ->
+                    val curated = if (useGlossary) UiGlossary.lookup(b.text) else null
+                    OverlayItem(b.box, curated ?: tr.translate(src, tgt, b.text))
+                }
             }
             Log.i("GL", (if (quiet) "auto: translated " else "translated ") + items.size + ": " + items.joinToString(" | ") { it.text.take(40) })
             lastSig = sig
-            ov.setStatus(null); ov.setItems(items)
+            ov.setStatus(null); ov.setItems(items, bmp); keep = true
+            return true
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             Log.e("GL", "translate failed", e)
-            val m = getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)); say(m, 8000); Toast.makeText(this, m, Toast.LENGTH_LONG).show()
+            val m = getString(R.string.error_generic, e.javaClass.simpleName + " " + (e.message ?: "").take(80)); say(m, 8000, force = true); Toast.makeText(this, m, Toast.LENGTH_LONG).show()
+            return false
         } finally {
+            if (!keep) frame?.recycle()
             bubble?.visibility = View.VISIBLE; overlay?.visibility = View.VISIBLE
         }
     }

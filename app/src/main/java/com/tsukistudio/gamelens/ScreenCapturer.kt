@@ -10,6 +10,7 @@ import android.media.projection.MediaProjection
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.util.Log
 import android.view.WindowManager
 import kotlinx.coroutines.delay
 
@@ -71,10 +72,24 @@ class ScreenCapturer(private val ctx: Context, private val projection: MediaProj
             val p = img.planes[0]
             val rowPx = p.rowStride / p.pixelStride
             val full = Bitmap.createBitmap(rowPx, img.height, Bitmap.Config.ARGB_8888)
-            full.copyPixelsFromBuffer(p.buffer)
-            if (rowPx == img.width) return full
-            val cropped = Bitmap.createBitmap(full, 0, 0, img.width, img.height)
-            full.recycle(); return cropped
+            return try {
+                val buf = p.buffer
+                // On a timeout we hand back the frame we already used. Its buffer position is at the end
+                // by then, and copyPixelsFromBuffer would throw "Buffer not large enough for pixels".
+                buf.rewind()
+                val need = rowPx.toLong() * img.height * 4
+                if (buf.remaining().toLong() < need) {
+                    Log.w("GL", "grab: short frame buffer ${buf.remaining()} < $need"); full.recycle(); null
+                } else {
+                    full.copyPixelsFromBuffer(buf)
+                    if (rowPx == img.width) full else {
+                        val cropped = Bitmap.createBitmap(full, 0, 0, img.width, img.height)
+                        full.recycle(); cropped
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w("GL", "grab failed: ${e.javaClass.simpleName} ${e.message}"); runCatching { full.recycle() }; null
+            }
         }
     }
 

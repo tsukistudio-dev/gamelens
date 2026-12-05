@@ -1,0 +1,24 @@
+# GameLens UI glossary: Japanese menu terms and their correct English.
+# Applied only when a detected block is short and matches an entry exactly after normalisation
+# (whitespace, punctuation and brackets are ignored). Everything else goes to the translation engine.
+# Columns: japanese <TAB> english
+スタート	Start
+ロード	Load
+セーブ	Save
+コンティニュー	Continue
+はじめから	New Game
+環境設定	Settings
+設定	Settings
+CG鑑賞	Gallery
+おまけ	Extras
+終了	Exit
+タイトルへ	Return to Title
+スキップ	Skip
+オート	Auto
+メニュー	Menu
+バックログ	Log
+音量	Volume
+全画面	Fullscreen
+ウィンドウ	Windowed
+はい	Yes
+いいえ	No
