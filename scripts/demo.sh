@@ -33,7 +33,9 @@ adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alph
 adb shell input keyevent KEYCODE_HOME; sleep 2
 adb shell am start -n $PKG/.MainActivity; sleep 6; shot d-g0-gamelens-main
 adb logcat -d -t 80 AndroidRuntime:E ActivityTaskManager:I *:S > "$OUT/logcat-start.txt"
-tap "Start translation"; sleep 3; shot d-g1-after-start
+tap "Download language models"; sleep 45; shot d-g1-models
+adb shell input swipe 540 1500 540 400 400; sleep 1; shot d-g1b-scrolled
+tap "Start translation"; sleep 3; shot d-g2-after-start
 tap "Start now|Allow|Share screen|Next"; sleep 2
 tap "Start now|Next"; sleep 3
 adb shell am start -a android.intent.action.VIEW -d "$URL" -p org.wikipedia.alpha >/dev/null 2>&1
