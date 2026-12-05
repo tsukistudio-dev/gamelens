@@ -52,6 +52,7 @@ class CaptureService : Service() {
         if (intent?.action != ACTION_START) return START_NOT_STICKY
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = Prefs(this)
+        UiGlossary.load(this)
         startFg()
         val code = intent.getIntExtra(EXTRA_CODE, 0)
         @Suppress("DEPRECATION") val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
@@ -164,13 +165,18 @@ class CaptureService : Service() {
                     val t0 = SystemClock.elapsedRealtime()
                     val bmp = withContext(Dispatchers.Default) { cap.grab(after = t0) } ?: continue
                     val small = smallFrame(bmp); bmp.recycle()
-                    val changed = changedEnough(prev, small)
+                    val ratio = changedRatio(prev, small)
+                    val changed = ratio > 0.015
+                    val bigChange = ratio > 0.50     // most of the screen replaced: a scene change or a new page
                     prev = small
                     val now = SystemClock.elapsedRealtime()
                     val periodic = now - lastHiddenCheck > 8000   // catch changes hiding under our overlay boxes
                     if ((changed || periodic) && now - lastOcrAt > 2500) {
                         lastOcrAt = now; lastHiddenCheck = now
-                        Log.i("GL", "auto: change detected, re-capturing")
+                        Log.i("GL", "auto: change detected ($ratio), re-capturing")
+                        // Only a large change means the old boxes are certainly wrong (scene change, new page).
+                        // A scroll or a small change keeps them up while the new text is being read.
+                        if (bigChange) { overlay?.clear(); lastSig = "" }
                         val translated = translateNow(quiet = true, changed = changed)
                         // A changed screen that still reads as the old text means the page had not painted yet:
                         // give it one short retry instead of leaving the old boxes over the new page.
@@ -187,8 +193,9 @@ class CaptureService : Service() {
         val a = IntArray(64 * 36); s.getPixels(a, 0, 64, 0, 0, 64, 36); s.recycle(); return a
     }
 
-    private fun changedEnough(a: IntArray?, b: IntArray): Boolean {
-        if (a == null || a.size != b.size) return true
+    /** Fraction of the small frame that changed, 0.0 to 1.0. */
+    private fun changedRatio(a: IntArray?, b: IntArray): Double {
+        if (a == null || a.size != b.size) return 1.0
         var diff = 0
         for (i in a.indices) {
             val d = Math.abs((a[i] and 0xFF) - (b[i] and 0xFF)) +
@@ -196,7 +203,7 @@ class CaptureService : Service() {
                     Math.abs((a[i] shr 16 and 0xFF) - (b[i] shr 16 and 0xFF))
             if (d > 48) diff++
         }
-        return diff > a.size * 0.015
+        return diff.toDouble() / a.size
     }
 
     /** A frame that is almost all black usually means protected content (FLAG_SECURE) or no frame yet. */
@@ -264,8 +271,12 @@ class CaptureService : Service() {
             tr.ensureModels(src, tgt)
             say(getString(R.string.translating), 0)
             Log.i("GL", "ensureModels done")
+            val useGlossary = src == "ja" && tgt == "en"
             val items = withContext(Dispatchers.Default) {
-                blocks.map { OverlayItem(it.box, tr.translate(src, tgt, it.text)) }
+                blocks.map { b ->
+                    val curated = if (useGlossary) UiGlossary.lookup(b.text) else null
+                    OverlayItem(b.box, curated ?: tr.translate(src, tgt, b.text))
+                }
             }
             Log.i("GL", (if (quiet) "auto: translated " else "translated ") + items.size + ": " + items.joinToString(" | ") { it.text.take(40) })
             lastSig = sig

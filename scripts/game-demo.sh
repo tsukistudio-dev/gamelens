@@ -70,26 +70,39 @@ tap "Start now|Allow|Share screen|Next"; sleep 2
 tap "Start now|Next"; sleep 3
 
 # 5. Launch the game. It is landscape, and Ren'Py unpacks its assets on first run.
+tr_count() { adb logcat -d -s GL:V 2>/dev/null | grep -c "auto: translated"; }
+wait_translation() {  # wait_translation <count-before> <timeout-seconds>
+  local before=$1 t=$2 i=0
+  while [ "$i" -lt "$t" ]; do
+    sleep 1; i=$((i+1))
+    [ "$(tr_count)" -gt "$before" ] && { sleep 3; return 0; }
+  done
+  return 1
+}
+advance() { adb shell input keyevent KEYCODE_ENTER; sleep 1; adb shell input tap 1750 150; }
+
+adb logcat -c
 adb shell monkey -p $GAMEPKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 30; shot g-1-launch
-tap "Got it" ; sleep 2                       # the emulator's "Viewing full screen" hint, if it still shows
-shot g-2-menu
+tap "Got it"; sleep 2
+wait_translation 0 40; shot g-2-menu          # the title menu with the curated glossary live
 # Ren'Py draws its own menu, so uiautomator cannot see the buttons. Measured on a 1920x1080 frame:
 # スタート is at (555, 947), ロード at (810, 947).
-adb shell input tap 555 947; sleep 8; shot g-3-after-start
-sleep 8; shot g-4-first-line
+adb shell input tap 555 947; sleep 8
+wait_translation "$(tr_count)" 40; shot g-3-first-line
 
-# 6. Record real dialogue while GameLens translates it. OCR takes about 8 s per pass on this emulator,
-#    so advance slowly enough for a translation to land, and keep a screenshot every 5 s for evidence.
+# 6. Record. Advance only once the new English has landed, then hold a beat, so no line ever shows the
+#    previous translation on top of it. OCR takes about 8 s per pass on this emulator.
 adb logcat -c
-( for i in $(seq -w 1 36); do adb exec-out screencap -p > "$OUT/seq-$i.png"; sleep 5; done ) &
-SEQ=$!
 adb shell screenrecord --bit-rate 8000000 --time-limit 150 /sdcard/game.mp4 &
 REC=$!
 sleep 2
-for i in $(seq 1 9); do adb shell input keyevent KEYCODE_ENTER; sleep 1; adb shell input tap 1750 150; sleep 13; done
+for i in $(seq 1 6); do
+  before=$(tr_count)
+  advance
+  wait_translation "$before" 40 || echo "line $i: no new translation"
+done
 wait $REC
-kill $SEQ 2>/dev/null
 adb pull /sdcard/game.mp4 "$OUT/game-raw.mp4" >/dev/null 2>&1
 shot g-9-final
 adb logcat -d -s GL:V > "$OUT/logcat-game.txt"
