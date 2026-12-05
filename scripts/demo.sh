@@ -1,6 +1,8 @@
 # Marketing demo capture (sourced from e2e.sh when scripts/DEMO_ONLY exists). Real app, real Japanese content, no hooks.
 cd "$(git rev-parse --show-toplevel)"
 adb root >/dev/null 2>&1; sleep 3
+adb shell settings put global hide_error_dialogs 1
+dismiss_anr() { adb shell dumpsys window windows 2>/dev/null | grep -q "Application Not Responding" && adb shell input tap 210 1104; local xy; xy=$(find_tap "^Wait$") && adb shell input tap $xy; return 0; }
 # 1. Shipping-code build for this emulator's ABI (release-like preview build, minified), instead of the debug build.
 ./gradlew --no-daemon -q -Pabis=x86_64 :app:assemblePreview > "$OUT/build-preview.txt" 2>&1; tail -3 "$OUT/build-preview.txt"
 APK=app/build/outputs/apk/preview/app-preview.apk; ls -la $APK
