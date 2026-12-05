@@ -48,35 +48,17 @@ class OverlayView(ctx: Context) : View(ctx) {
             c.save(); c.translate(left + 16f, top + 16f); lay.draw(c); c.restore()
         }
         val loc = IntArray(2); getLocationOnScreen(loc)  // align screen coords with this window
-        val d = resources.displayMetrics.density
-        val pad = (4 * d).toInt()
-        val dn = resources.displayMetrics.scaledDensity
-        val minSp = 10f * dn; val maxSp = 18f * dn
-        val placed = ArrayList<Rect>()
+        // 0.2.0 rendering: opaque box exactly over each source box, text shrunk to fit inside it.
         for (it in items) {
-            val src = Rect(it.box).apply { offset(-loc[0], -loc[1]) }
-            val w0 = src.width() + 2 * pad
-            val wMax = minOf((src.width() * 1.3f).toInt() + 2 * pad, width - pad)
-            val single = src.height() < 2.4f * minSp
-            // Biggest font whose text fits the source box: one line for a one-line source, else the box height.
-            var size = maxSp; var lay = build(it.text, size, wMax - 2 * pad)
-            fun fits(l: android.text.StaticLayout) = if (single) l.lineCount == 1 else l.height <= src.height() + pad
-            while (size > minSp && !fits(lay)) { size -= dn * 0.5f; lay = build(it.text, size, wMax - 2 * pad) }
-            val natural = (0 until lay.lineCount).maxOf { i -> lay.getLineWidth(i) }.let { w -> kotlin.math.ceil(w).toInt() + 3 } + 2 * pad
-            val pw = natural.coerceIn(minOf(w0, wMax), wMax)
-            lay = build(it.text, size, pw - 2 * pad)
-            val ph = minOf(maxOf(src.height(), lay.height + pad), (src.height() * 1.8f).toInt() + pad)
-            val l = (src.centerX() - pw / 2).coerceIn(0, (width - pw).coerceAtLeast(0))
-            val t = (src.centerY() - ph / 2).coerceIn(0, (height - ph).coerceAtLeast(0))
-            val r = Rect(l, t, l + pw, t + ph)
-            android.util.Log.i("GL", "panel src=${src.width()}x${src.height()} size=${size.toInt()}px single=$single lines=${lay.lineCount} pw=$pw ph=$ph text=${it.text.take(20)}")
-            // A box we cannot place without covering a neighbour is skipped rather than drawn in the wrong place.
-            if (placed.any { o -> Geometry.overlapFrac(r, o) > 0.3f }) continue
-            placed.add(r)
-            val rf = RectF(r)
-            drawPanel(c, r, rf, loc)
-            c.save(); c.clipRect(rf)
-            c.translate(r.left + pad.toFloat(), r.top + ((ph - lay.height) / 2f).coerceAtLeast(0f))
+            val r = Rect(it.box).apply { offset(-loc[0], -loc[1]); inset(-4, -2) }
+            val w = r.width().coerceAtLeast(40)
+            val layoutFor = { size: Float -> build(it.text, size, w - 12) }
+            val maxSize = (20f * resources.displayMetrics.scaledDensity).coerceIn(18f, (r.height() - 6).toFloat().coerceAtLeast(18f))
+            val size = Geometry.fitTextSize(14f, maxSize, r.height() - 6) { s -> layoutFor(s).height }
+            val lay = layoutFor(size)
+            c.drawRoundRect(RectF(r), 8f, 8f, bg)
+            c.save(); c.clipRect(RectF(r))
+            c.translate(r.left + 6f, r.top + ((r.height() - lay.height) / 2f).coerceAtLeast(0f))
             lay.draw(c); c.restore()
         }
     }
@@ -101,6 +83,6 @@ class OverlayView(ctx: Context) : View(ctx) {
         return StaticLayout.Builder.obtain(text, 0, text.length, p, width.coerceAtLeast(20))
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
-            .setLineSpacing(0f, 1.25f).setIncludePad(false).build()
+            .setLineSpacing(0f, 1.05f).setIncludePad(false).build()
     }
 }
