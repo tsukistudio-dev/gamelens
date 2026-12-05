@@ -218,7 +218,7 @@ class CaptureService : Service() {
     }
 
     private suspend fun translateNowLocked(quiet: Boolean, changed: Boolean = false): Boolean {
-        val ov = overlay ?: return; val cap = capturer ?: return
+        val ov = overlay ?: return false; val cap = capturer ?: return false
         var clearJob: Job? = null
         fun say(msg: String, keepMs: Long = 4000) {
             Log.i("GL", "status: $msg"); ov.setStatus(msg)
