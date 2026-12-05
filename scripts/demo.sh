@@ -39,25 +39,22 @@ tap "Start translation"; sleep 3; shot d-g2-after-start
 tap "Start now|Allow|Share screen|Next"; sleep 2
 tap "Start now|Next"; sleep 3
 view "https://ja.wikipedia.org/wiki/%E3%83%A1%E3%82%A4%E3%83%B3%E3%83%9A%E3%83%BC%E3%82%B8"; sleep 40; shot d-1-warm
-# 6. Captures: real Japanese sources, page loaded and checked first, then a real bubble tap (refresh now).
-capture() { # $1=url $2=tag $3=seconds to let the page load
-  adb logcat -c
-  adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 34 /sdcard/$2.mp4 &
-  REC=$!
-  sleep 1
-  view "$1"
-  sleep "$3"
-  shot "d-$2-loaded"
-  adb shell input tap 75 475
-  sleep 8
-  wait $REC
-  adb pull /sdcard/$2.mp4 "$OUT/demo-$2-raw.mp4" >/dev/null 2>&1
-  shot "d-$2-final"
-  adb logcat -d -s GL:V > "$OUT/logcat-$2.txt"
-}
-# short lines: Japanese news front page, large text (NHK News Web Easy)
-capture "https://www3.nhk.or.jp/news/easy/" news 26
-# short lines + one short paragraph (known good source)
-capture "https://ja.wikipedia.org/wiki/%E5%AF%BF%E5%8F%B8" sushi 20
+# 6. Capture: real Japanese source, page loaded, Chrome toolbar hidden by a small scroll so the frame is content + clean status bar.
+view "https://ja.wikipedia.org/wiki/%E5%AF%BF%E5%8F%B8"; sleep 24
+adb shell input swipe 540 1100 540 950 300; sleep 10
+shot d-page-loaded
+adb logcat -c
+adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 26 /sdcard/demo.mp4 &
+REC=$!
+sleep 2
+adb shell input tap 75 475
+sleep 14
+wait $REC
+adb pull /sdcard/demo.mp4 "$OUT/demo-page-raw.mp4" >/dev/null 2>&1
+shot d-page-final
+adb logcat -d -s GL:V > "$OUT/logcat-page.txt"
+# 7. One short paragraph, further down the same article.
+adb shell input swipe 540 1400 540 700 400; sleep 12
+shot d-para
 adb shell wm size reset; adb shell wm density reset
 echo "DEMO DONE"
