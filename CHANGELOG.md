@@ -1,4 +1,7 @@
 # Changelog
+## 0.2.5 vc100 (2026-12-05)
+Same 0.2.5 code, versionCode 100 instead of 16. Published as its own tag and its own asset filename, GameLens-0.2.5-arm64-vc100.apk, so the 0.2.5 link is not replaced. Reason: an install over an older build on the owner's phone was refused with "app not installed". Nothing in the app changed; the higher versionCode rules out a downgrade refusal and covers any build on that phone carrying a high version code. A signing-key mismatch is not fixed by a versionCode bump, only by uninstalling the installed build.
+
 ## 0.2.5 (2026-12-05)
 Pro activation works in the shipped build. 0.2.3 and 0.2.4 were compiled without pro.properties, so BuildConfig.GUMROAD_PRODUCT_ID was empty and License.activate() returned NO_PRODUCT: the Pro screen said "License activation is not available in this build yet" and the Activate button did nothing with a valid key. Release builds are now made from the private tree with pro.properties present, and activation was verified end to end on a device with a real Gumroad key (Pro active - unlimited Auto mode). Also fixed: Gumroad answers an unknown or used-up key with HTTP 404, which used to be reported as "No connection - could not verify"; a rejected key now says "That key did not work."
 
